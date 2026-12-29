@@ -1,3 +1,5 @@
+import clsx from 'clsx'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { generatePath, Link } from 'react-router-dom'
 
@@ -187,6 +189,40 @@ const Herd = () => {
 	)
 }
 
+/** A computer: the milk board first, or no gap for it on a farm that has not milked lately. */
+const Desktop = ({
+	milk,
+	actions,
+	lists,
+}: {
+	milk: TodaySummary['milk']
+	actions: ReactNode
+	lists: ReactNode
+}) => {
+	const date = today()
+	const lately = useDailyMilk(addDays(date, -13), date).data
+	const milked = milk.today.cows > 0 || milk.yesterday.cows > 0 || !!lately?.length
+
+	return (
+		<div className={clsx('grid grid-cols-2 gap-x-10 xl:grid-cols-3', milked ? 'pt-3' : '-mt-4')}>
+			{milked && (
+				<div className="col-span-2">
+					<MilkBoard milk={milk} />
+				</div>
+			)}
+			<div
+				className={
+					milked ? 'col-span-2 grid grid-cols-2 gap-x-10 xl:col-span-1 xl:block' : 'contents'
+				}
+			>
+				<div className={milked ? 'mt-6 xl:mt-0' : 'mt-8'}>{actions}</div>
+				<Herd />
+			</div>
+			{lists}
+		</div>
+	)
+}
+
 const Content = ({ summary }: { summary: TodaySummary }) => {
 	const { t } = useTranslation()
 	const desktop = useDesktop()
@@ -280,18 +316,7 @@ const Content = ({ summary }: { summary: TodaySummary }) => {
 			</>
 		)
 	}
-	return (
-		<div className="grid grid-cols-2 gap-x-10 pt-3 xl:grid-cols-3">
-			<div className="col-span-2">
-				<MilkBoard milk={summary.milk} />
-			</div>
-			<div className="col-span-2 grid grid-cols-2 gap-x-10 xl:col-span-1 xl:block">
-				<div className="mt-6 xl:mt-0">{actions}</div>
-				<Herd />
-			</div>
-			{lists}
-		</div>
-	)
+	return <Desktop milk={summary.milk} actions={actions} lists={lists} />
 }
 
 export default function TodayPage() {
