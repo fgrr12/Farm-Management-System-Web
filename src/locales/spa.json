@@ -504,7 +504,7 @@
 			"task": "“Mañana hay que arreglar la cerca”"
 		},
 		"start": "Empezar a hablar",
-		"listening": "Lo estoy escuchando…",
+		"listening": "Hable ya. Lo estoy escuchando…",
 		"stop": "Ya terminé",
 		"thinking": "Entendiendo lo que dijo…",
 		"check": "¿Está bien así?",
@@ -523,8 +523,8 @@
 		"again": "Hablar otra vez",
 		"saved_one": "Guardado",
 		"saved_other": "Guardadas {{count}} cosas",
-		"notUnderstood": "Oí “{{text}}”, pero no supe qué anotar. Diga el número del animal y qué pasó.",
-		"nothingHeard": "No se oyó bien. Acérquese el teléfono e intente otra vez.",
+		"notUnderstood": "Oí “{{text}}”, pero no supe qué anotar. Diga el número del animal y qué pasó. Si hay bulla, acérquese el teléfono.",
+		"nothingHeard": "No se oyó bien. Si hay bulla, acérquese el teléfono a la boca e intente otra vez.",
 		"noMicrophone": "La app no puede usar el micrófono. Dele permiso en los ajustes del teléfono.",
 		"needsSignal": "Para anotar hablando hace falta señal. Escríbalo mientras tanto.",
 		"unknownAnimal": "No encontré ese animal. Quítelo y dígalo otra vez.",
@@ -545,7 +545,10 @@
 		"blocked": "Quite lo que está en rojo para poder guardar.",
 		"calfOf": "cría de la {{parent}}",
 		"noMeatSale_one": "1 día sin mandar al matadero",
-		"noMeatSale_other": "{{count}} días sin mandar al matadero"
+		"noMeatSale_other": "{{count}} días sin mandar al matadero",
+		"opening": "Espere, abriendo el micrófono…",
+		"levelHelp": "La barra se mueve cuando lo oigo",
+		"noSound": "No entró su voz por el micrófono. Revise que no esté apagado y hable cuando se mueva la barra."
 	},
 	"species": {
 		"name": "Nombre",

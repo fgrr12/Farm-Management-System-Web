@@ -23,6 +23,8 @@ import { EarTag } from './EarTag'
 import { Button, Icon } from './ui'
 
 const MAX_SECONDS = 60
+/** Of 1. Below it there was no voice: a muted microphone, or another one than the person thinks. */
+const FAINTEST_VOICE = 0.01
 interface Understood {
 	success: boolean
 	transcription?: string
@@ -30,7 +32,7 @@ interface Understood {
 }
 
 type Step =
-	| { name: 'ready' | 'recording' | 'thinking' }
+	| { name: 'ready' | 'opening' | 'recording' | 'thinking' }
 	| { name: 'failed'; message: string }
 	| { name: 'check'; heard: string; items: Item[] }
 
@@ -134,6 +136,7 @@ export default function VoiceDialog() {
 	const [seconds, setSeconds] = useState(0)
 	const recorder = useRef<MediaRecorder | null>(null)
 	const closed = useRef(false)
+	const levelBar = useRef<HTMLDivElement>(null)
 
 	const stop = () => recorder.current?.state === 'recording' && recorder.current.stop()
 
@@ -189,21 +192,53 @@ export default function VoiceDialog() {
 			setStep({ name: 'failed', message: t('voice.needsSignal') })
 			return
 		}
+		// The first time it can take seconds. With no button meanwhile, an impatient tap does nothing.
+		setStep({ name: 'opening' })
+		// Made within the tap, or an iPhone leaves it asleep.
+		const sound = new AudioContext()
 		try {
 			const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+			if (closed.current) {
+				for (const track of stream.getTracks()) track.stop()
+				sound.close()
+				return
+			}
 			const { mimeType, audioFormat } = formatOf()
 			const chunks: Blob[] = []
 			const next = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 24_000 })
 			next.ondataavailable = ({ data }) => chunks.push(data)
+			const analyser = sound.createAnalyser()
+			sound.createMediaStreamSource(stream).connect(analyser)
+			const samples = new Float32Array(analyser.fftSize)
+			const openedAt = Date.now()
+			let ready = false
+			let loudest = 0
+			const watch = setInterval(() => {
+				analyser.getFloatTimeDomainData(samples)
+				const level = samples.reduce((max, sample) => Math.max(max, Math.abs(sample)), 0)
+				loudest = Math.max(loudest, level)
+				if (levelBar.current) levelBar.current.style.scale = `${Math.min(1, level * 2)} 1`
+				// "Speak" is said once sound comes in, so that the first words are not lost.
+				if (!ready && (level > 0 || Date.now() - openedAt > 2000)) {
+					ready = true
+					setSeconds(0)
+					setStep({ name: 'recording' })
+				}
+			}, 60)
+
 			next.onstop = () => {
+				clearInterval(watch)
+				const silent = sound.state === 'running' && loudest < FAINTEST_VOICE
+				sound.close()
 				for (const track of stream.getTracks()) track.stop()
-				if (!closed.current) understand(new Blob(chunks, { type: mimeType }), audioFormat)
+				if (closed.current) return
+				if (silent) setStep({ name: 'failed', message: t('voice.noSound') })
+				else understand(new Blob(chunks, { type: mimeType }), audioFormat)
 			}
 			recorder.current = next
 			next.start()
-			setSeconds(0)
-			setStep({ name: 'recording' })
 		} catch {
+			sound.close()
 			setStep({ name: 'failed', message: t('voice.noMicrophone') })
 		}
 	}
@@ -394,14 +429,29 @@ export default function VoiceDialog() {
 				</>
 			)}
 
+			{step.name === 'opening' && (
+				<p role="status" className="waiting py-12 text-center text-xl font-bold">
+					{t('voice.opening')}
+				</p>
+			)}
+
 			{step.name === 'recording' && (
 				<div className="mt-4 text-center" role="status">
 					<p className="big-number text-6xl">0:{String(seconds).padStart(2, '0')}</p>
 					<p className="mt-2 text-lg font-bold">{t('voice.listening')}</p>
+					<div aria-hidden className="mt-4 h-4 overflow-hidden rounded-full bg-panel">
+						<div
+							ref={levelBar}
+							className="h-full origin-left scale-x-0 bg-primary transition-[scale] duration-75"
+						/>
+					</div>
+					<p className="mt-2 text-muted">{t('voice.levelHelp')}</p>
 					<Button
 						big
 						icon="icon-[ph--stop-fill]"
 						className="mt-6 min-h-[72px] w-full text-xl"
+						// The second tap of a double one would end it before a word is said.
+						disabled={seconds < 1}
 						onClick={stop}
 					>
 						{t('voice.stop')}

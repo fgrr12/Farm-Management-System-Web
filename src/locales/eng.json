@@ -504,7 +504,7 @@
 			"task": "“Tomorrow we have to fix the fence”"
 		},
 		"start": "Start speaking",
-		"listening": "Listening…",
+		"listening": "Speak now. Listening…",
 		"stop": "I am done",
 		"thinking": "Working out what you said…",
 		"check": "Is this right?",
@@ -523,8 +523,8 @@
 		"again": "Speak again",
 		"saved_one": "Saved",
 		"saved_other": "Saved {{count}} things",
-		"notUnderstood": "I heard “{{text}}”, but did not know what to write down. Say the animal's number and what happened.",
-		"nothingHeard": "That was hard to hear. Bring the phone closer and try again.",
+		"notUnderstood": "I heard “{{text}}”, but did not know what to write down. Say the animal's number and what happened. If it is noisy, bring the phone closer.",
+		"nothingHeard": "That was hard to hear. If it is noisy, bring the phone close to your mouth and try again.",
 		"noMicrophone": "The app cannot use the microphone. Allow it in the phone settings.",
 		"needsSignal": "Speaking needs signal. Type it for now.",
 		"unknownAnimal": "I could not find that animal. Take it off and say it again.",
@@ -545,7 +545,10 @@
 		"blocked": "Take off what is in red to be able to save.",
 		"calfOf": "calf of {{parent}}",
 		"noMeatSale_one": "1 day without sending to slaughter",
-		"noMeatSale_other": "{{count}} days without sending to slaughter"
+		"noMeatSale_other": "{{count}} days without sending to slaughter",
+		"opening": "Wait, opening the microphone…",
+		"levelHelp": "The bar moves when I hear you",
+		"noSound": "Your voice did not come through the microphone. Check that it is not off and speak when the bar moves."
 	},
 	"species": {
 		"name": "Name",
