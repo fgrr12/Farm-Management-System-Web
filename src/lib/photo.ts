@@ -1,8 +1,8 @@
 const MAX_SIDE = 900
 
 /**
- * Shrinks a phone photo (4–8 MB) to a JPEG of ~100 KB and returns it as bare base64, the way the
- * animal document stores it. Firestore refuses documents over 1 MB.
+ * Shrinks a phone photo (4–8 MB) to a JPEG of ~100 KB, small enough to wait for signal on the phone,
+ * and returns it as bare base64.
  */
 export const shrinkPhoto = async (file: File): Promise<string> => {
 	const bitmap = await createImageBitmap(file)

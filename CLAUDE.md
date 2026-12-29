@@ -65,6 +65,9 @@ Always `const { save, saveNow, saving } = useSave()`:
   sent again, corrected or deleted.
 - `saveNow(call)` only when the answer is needed to go on (a new worker's password). Never queued.
 
+Send only what changed, with the `uuid`. A new animal takes its `uuid` from the phone (`isNew: true`), and
+when a write is `queued`, `keepAnimal()` shows it meanwhile.
+
 Never invalidate by hand: a successful write refreshes everything.
 
 ### Service worker

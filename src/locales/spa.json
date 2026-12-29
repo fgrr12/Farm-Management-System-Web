@@ -221,7 +221,9 @@
 		"cows_other": "{{count}} vacas",
 		"edit": "Corregir ordeño",
 		"delete": "Borrar este ordeño",
-		"deleteQuestion": "¿Borrar este ordeño?"
+		"deleteQuestion": "¿Borrar este ordeño?",
+		"withheld": "{{amount}} no se podían vender",
+		"notForSale": "{{amount}} sin vender"
 	},
 	"animals": {
 		"title": "Animales",
@@ -284,7 +286,16 @@
 			"origin": "De dónde vino",
 			"weight": "Peso",
 			"photo": "Foto"
-		}
+		},
+		"seeAllMilk": "Ver todos los ordeños",
+		"expects": {
+			"birth": "Parto",
+			"drying": "Secarla",
+			"checkup": "Volver a revisar"
+		},
+		"wasExpected": "Se esperaba {{date}}",
+		"bornHere": "Nació en la finca",
+		"calfOf": "Cría de la {{number}}"
 	},
 	"leave": {
 		"title": "Ya no está en la finca",
@@ -324,12 +335,6 @@
 		"dosageHint": "Por ejemplo: 10 ml",
 		"frequency": "Cada cuánto",
 		"onlyOnce": "Una sola vez",
-		"frequencies": {
-			"once": "Una vez al día",
-			"twice": "Dos veces al día",
-			"three": "Tres veces al día",
-			"every12": "Cada 12 horas"
-		},
 		"days": "Por cuánto",
 		"daysUnit": "días",
 		"daysText_one": "1 día",
@@ -346,7 +351,14 @@
 		"reviewedBy": "Quién lo revisó",
 		"saved": "Anotado en {{number}}",
 		"delete": "Borrar esta nota",
-		"deleteQuestion": "¿Borrar esta nota de salud?"
+		"deleteQuestion": "¿Borrar esta nota de salud?",
+		"timesADay_one": "Una vez al día",
+		"timesADay_other": "{{count}} veces al día",
+		"twiceADay": "Dos veces al día (cada 12 horas)",
+		"addCalfQuestion": "¿Agregar la cría?",
+		"addCalfMessage": "Queda anotada como cría de la {{number}}.",
+		"addCalf": "Agregar la cría",
+		"noCalf": "Ahora no"
 	},
 	"round": {
 		"title": "Vacunar varios",
@@ -498,7 +510,8 @@
 		"unknownAnimal": "No encontré ese animal. Quítelo y dígalo otra vez.",
 		"motherOf": "{{parent}} es la madre de {{child}}",
 		"fatherOf": "{{parent}} es el padre de {{child}}",
-		"parentOf": "{{parent}} es madre o padre de {{child}}"
+		"noMilkSale_one": "1 día sin vender la leche",
+		"noMilkSale_other": "{{count}} días sin vender la leche"
 	},
 	"species": {
 		"name": "Nombre",
@@ -553,7 +566,8 @@
 			"Gal": "Galones",
 			"Kg": "Kilos",
 			"P": "Libras"
-		}
+		},
+		"unitsFixed": "Ya hay cosas anotadas con estas medidas, por eso no se pueden cambiar."
 	},
 	"farms": {
 		"help": "Escoja la que quiere ver",

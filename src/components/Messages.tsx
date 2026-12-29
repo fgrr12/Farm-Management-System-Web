@@ -88,7 +88,7 @@ const Question = () => {
 					{question.accept}
 				</Button>
 				<Button look="outline" big onClick={() => question.answer(false)}>
-					{t('actions.no')}
+					{question.refuse ?? t('actions.no')}
 				</Button>
 			</div>
 		</Dialog>

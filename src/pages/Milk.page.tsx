@@ -31,6 +31,7 @@ export default function MilkPage() {
 						)
 					}
 					const total = days.reduce((sum, day) => sum + day.total, 0)
+					const withheld = days.reduce((sum, day) => sum + day.withheld, 0)
 					const most = Math.max(...days.map((day) => day.total))
 					return (
 						<>
@@ -42,6 +43,11 @@ export default function MilkPage() {
 								<span className="block text-muted">
 									{t('milk.average', { amount: `${formatNumber(total / days.length)} ${unit}` })}
 								</span>
+								{withheld > 0 && (
+									<span className="mt-1 block font-bold text-bad">
+										{t('milk.withheld', { amount: `${formatNumber(withheld)} ${unit}` })}
+									</span>
+								)}
 							</p>
 							<table className="mt-5 w-full">
 								<thead className="sr-only">
@@ -60,6 +66,13 @@ export default function MilkPage() {
 												<span className="text-[0.94rem] font-medium text-muted">
 													{t('milk.cows', { count: day.cows })}
 												</span>
+												{day.withheld > 0 && (
+													<span className="block text-[0.94rem] leading-tight font-bold text-bad">
+														{t('milk.notForSale', {
+															amount: `${formatNumber(day.withheld)} ${unit}`,
+														})}
+													</span>
+												)}
 											</th>
 											<td>
 												<div className="flex items-center gap-3">

@@ -6,7 +6,7 @@ import { AppRoutes } from '@/config/routes'
 
 import { ask } from '@/store/useUi'
 
-import { useAnimal, useFarm, useSave } from '@/api/hooks'
+import { useAnimal, useFarm, useMilkRecords, useSave } from '@/api/hooks'
 
 import { EarTag } from '@/components/EarTag'
 import { NumberField, TextField } from '@/components/fields'
@@ -34,7 +34,7 @@ const Form = ({ animal, record }: { animal: AnimalDetails; record: MilkRecord })
 			{
 				fn: 'production',
 				operation: 'upsertProductionRecord',
-				params: { productionRecord: { ...record, quantity, notes } },
+				params: { productionRecord: { uuid: record.uuid, quantity, notes } },
 			},
 			t('form.saved')
 		)
@@ -96,6 +96,20 @@ const Form = ({ animal, record }: { animal: AnimalDetails; record: MilkRecord })
 	)
 }
 
+/** One older than what the animal's page brings. */
+const Older = ({ animal, recordUuid }: { animal: AnimalDetails; recordUuid?: string }) => {
+	const { t } = useTranslation()
+	const back = generatePath(AppRoutes.ANIMAL, { animalUuid: animal.uuid })
+	return (
+		<LoadedPage title={t('milk.edit')} back={back} query={useMilkRecords(animal.uuid, true)}>
+			{(records) => {
+				const record = records.find(({ uuid }) => uuid === recordUuid)
+				return record ? <Form animal={animal} record={record} /> : <Navigate to={back} replace />
+			}}
+		</LoadedPage>
+	)
+}
+
 export default function MilkRecordPage() {
 	const { t } = useTranslation()
 	const { animalUuid = '', recordUuid } = useParams()
@@ -106,7 +120,7 @@ export default function MilkRecordPage() {
 				return record ? (
 					<Form animal={animal} record={record} />
 				) : (
-					<Navigate to={generatePath(AppRoutes.ANIMAL, { animalUuid })} replace />
+					<Older animal={animal} recordUuid={recordUuid} />
 				)
 			}}
 		</LoadedPage>

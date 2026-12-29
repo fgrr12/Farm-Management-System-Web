@@ -9,7 +9,7 @@ import type { CalendarEvent } from '@/types'
 import { EarTag } from './EarTag'
 import { Icon, Row } from './ui'
 
-const ICONS: Record<CalendarEvent['type'], string> = {
+export const EVENT_ICONS: Record<CalendarEvent['type'], string> = {
 	birth: 'icon-[ph--baby-bold]',
 	drying: 'icon-[ph--drop-slash-bold]',
 	medication: 'icon-[ph--pill-bold]',
@@ -45,7 +45,7 @@ export const EventRow = ({ event, hideDate }: { event: CalendarEvent; hideDate?:
 					<EarTag number={animal.animalId} />
 				) : (
 					<Icon
-						icon={done ? 'icon-[ph--check-circle-bold]' : ICONS[event.type]}
+						icon={done ? 'icon-[ph--check-circle-bold]' : EVENT_ICONS[event.type]}
 						className="mx-[12px] size-8"
 					/>
 				)

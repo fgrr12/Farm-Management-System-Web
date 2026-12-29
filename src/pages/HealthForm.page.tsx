@@ -22,12 +22,13 @@ import {
 	HEALTH_ICONS,
 	REPORTED_STATUSES,
 	suggestedStatus,
+	timesPerDayText,
 	WITH_PRODUCT,
 } from '@/lib/health'
 import { decimal, required, text } from '@/lib/schema'
 import { type AnimalDetails, HEALTH_TYPES, type HealthRecord, type HealthRecordType } from '@/types'
 
-const FREQUENCIES = ['once', 'twice', 'three', 'every12'] as const
+const TIMES_PER_DAY = [1, 2, 3]
 
 const schema = z
 	.object({
@@ -39,7 +40,8 @@ const schema = z
 		date: required(),
 		medication: text(),
 		dosage: text(),
-		frequency: text(),
+		/** Empty when it was given only once. */
+		timesPerDay: text(),
 		days: decimal(365),
 		withdrawalDays: decimal(365),
 		weight: decimal(10_000),
@@ -53,7 +55,7 @@ const schema = z
 		const need = (path: 'reason' | 'medication' | 'days') =>
 			context.addIssue({ code: 'custom', message: 'errors.required', path: [path] })
 		if (WITH_PRODUCT.includes(data.type) && !data.medication) need('medication')
-		if (data.type === 'Medication' && data.frequency && !data.days) need('days')
+		if (data.type === 'Medication' && data.timesPerDay && !data.days) need('days')
 		if ((data.sick || data.type === 'Checkup' || data.type === 'Surgery') && !data.reason) {
 			need('reason')
 		}
@@ -92,8 +94,8 @@ const Form = ({ animal, record }: { animal: AnimalDetails; record?: HealthRecord
 			date: record?.date.slice(0, 10) ?? today(),
 			medication: record?.medication ?? '',
 			dosage: record?.dosage ?? '',
-			frequency: record?.frequency ?? '',
-			days: record?.duration?.match(/\d+/)?.[0] ?? '',
+			timesPerDay: record?.days ? String(record.timesPerDay ?? 1) : '',
+			days: toInput(record?.days),
 			withdrawalDays: toInput(record?.withdrawalDays),
 			weight: toInput(record?.weight),
 			temperature: toInput(record?.temperature),
@@ -107,27 +109,41 @@ const Form = ({ animal, record }: { animal: AnimalDetails; record?: HealthRecord
 	const givesProduct = type && WITH_PRODUCT.includes(type)
 	const asksReason = type === 'Checkup' || type === 'Surgery' || type === 'Medication'
 
-	const submit = handleSubmit(async ({ healthStatus, days, sick: _, ...values }) => {
+	const submit = handleSubmit(async ({ healthStatus, days, timesPerDay, sick: _, ...values }) => {
 		const { ok } = await save(
 			{
 				fn: 'health',
 				operation: 'upsertHealthRecord',
 				params: {
 					// The person who saw the animal says how it is. Correcting an old note changes nothing.
-					healthStatus: record ? animal.healthStatus : healthStatus,
+					...(!record && { healthStatus }),
 					healthRecord: {
 						...(record && { uuid: record.uuid }),
 						...values,
 						animalUuid: animal.uuid,
 						reason: values.reason || values.medication || t(`healthType.${values.type}`),
-						duration: days && values.frequency ? t('health.daysText', { count: days }) : '',
-						status: true,
+						timesPerDay: timesPerDay ? Number(timesPerDay) : null,
+						days: timesPerDay ? days : null,
 					},
 				},
 			},
 			t('health.saved', { number: animal.animalId })
 		)
-		if (ok) navigate(back, { replace: true })
+		if (!ok) return
+		if (!record && values.type === 'Birth') {
+			const calf = await ask({
+				title: t('health.addCalfQuestion'),
+				message: t('health.addCalfMessage', { number: animal.animalId }),
+				accept: t('health.addCalf'),
+				refuse: t('health.noCalf'),
+			})
+			if (calf) {
+				const from = new URLSearchParams({ mother: animal.uuid, birthDate: values.date })
+				navigate(`${AppRoutes.ADD_ANIMAL}?${from}`, { replace: true })
+				return
+			}
+		}
+		navigate(back, { replace: true })
 	})
 
 	const remove = async () => {
@@ -251,19 +267,15 @@ const Form = ({ animal, record }: { animal: AnimalDetails; record?: HealthRecord
 									optional
 									{...register('dosage')}
 								/>
-								<SelectField label={t('health.frequency')} {...register('frequency')}>
+								<SelectField label={t('health.frequency')} {...register('timesPerDay')}>
 									<option value="">{t('health.onlyOnce')}</option>
-									{FREQUENCIES.map((option) => (
-										<option key={option} value={t(`health.frequencies.${option}`)}>
-											{t(`health.frequencies.${option}`)}
+									{[...new Set([...TIMES_PER_DAY, record?.timesPerDay ?? 1])].map((times) => (
+										<option key={times} value={times}>
+											{timesPerDayText(times)}
 										</option>
 									))}
-									{record?.frequency &&
-										!FREQUENCIES.some(
-											(option) => t(`health.frequencies.${option}`) === record.frequency
-										) && <option value={record.frequency}>{record.frequency}</option>}
 								</SelectField>
-								{watch('frequency') && (
+								{watch('timesPerDay') && (
 									<NumberField
 										label={t('health.days')}
 										unit={t('health.daysUnit')}

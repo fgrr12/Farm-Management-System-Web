@@ -2,14 +2,14 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { type ChangeEvent, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { generatePath, useNavigate, useParams } from 'react-router-dom'
+import { generatePath, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { z } from 'zod'
 
 import { AppRoutes } from '@/config/routes'
 
 import { showToast } from '@/store/useUi'
 
-import { useAnimal, useAnimals, useFarm, useSave } from '@/api/hooks'
+import { keepAnimal, useAnimal, useAnimals, useFarm, useSave } from '@/api/hooks'
 
 import { MoreFields, NumberField, SelectField, TextField } from '@/components/fields'
 import { LoadedPage, Page, SaveButton } from '@/components/Page'
@@ -51,6 +51,8 @@ const schema = z
 	})
 
 const Form = ({ animal, farmData }: { animal?: AnimalDetails; farmData: FarmData }) => {
+	// Coming from a birth: whose calf it is, and when.
+	const [params] = useSearchParams()
 	const { t } = useTranslation()
 	const navigate = useNavigate()
 	const { save, saveNow, saving } = useSave()
@@ -60,9 +62,24 @@ const Form = ({ animal, farmData }: { animal?: AnimalDetails; farmData: FarmData
 	const [readingPhoto, setReadingPhoto] = useState(false)
 
 	// Most herds are one species and nearly one breed: start from the most common one.
-	const usual = mostCommonBreed(animals.filter(isOnFarm))
+	const mother = animal ? undefined : animals.find(({ uuid }) => uuid === params.get('mother'))
+	const usual = mother?.breedUuid ? mother : mostCommonBreed(animals.filter(isOnFarm))
 	const firstSpecies = animal?.speciesUuid ?? usual?.speciesUuid ?? species[0]?.uuid ?? NEW
 
+	const start = {
+		animalId: animal?.animalId ?? '',
+		gender: animal?.gender ?? ('Female' as const),
+		speciesUuid: firstSpecies,
+		newSpecies: species.length === 0 ? t('animal.cattle') : '',
+		breedUuid: animal?.breedUuid ?? usual?.breedUuid ?? '',
+		newBreed: '',
+		birthDate: animal?.birthDate?.slice(0, 10) ?? params.get('birthDate') ?? '',
+		purchaseDate: animal?.purchaseDate?.slice(0, 10) ?? '',
+		color: animal?.color ?? '',
+		origin: animal?.origin ?? (mother ? t('animal.bornHere') : ''),
+		// Stored as 0 when nobody knows it.
+		weight: toInput(animal?.weight || null),
+	}
 	const {
 		register,
 		handleSubmit,
@@ -72,20 +89,7 @@ const Form = ({ animal, farmData }: { animal?: AnimalDetails; farmData: FarmData
 		formState: { errors },
 	} = useForm<z.input<typeof schema>, unknown, z.output<typeof schema>>({
 		resolver: zodResolver(schema),
-		defaultValues: {
-			animalId: animal?.animalId ?? '',
-			gender: animal?.gender ?? 'Female',
-			speciesUuid: firstSpecies,
-			newSpecies: species.length === 0 ? t('animal.cattle') : '',
-			breedUuid: animal?.breedUuid ?? usual?.breedUuid ?? '',
-			newBreed: '',
-			birthDate: animal?.birthDate?.slice(0, 10) ?? '',
-			purchaseDate: animal?.purchaseDate?.slice(0, 10) ?? '',
-			color: animal?.color ?? '',
-			origin: animal?.origin ?? '',
-			// Stored as 0 when nobody knows it.
-			weight: toInput(animal?.weight || null),
-		},
+		defaultValues: start,
 	})
 	const speciesUuid = watch('speciesUuid')
 	const breedUuid = watch('breedUuid')
@@ -148,36 +152,45 @@ const Form = ({ animal, farmData }: { animal?: AnimalDetails; farmData: FarmData
 			values.breedUuid = data.uuid
 		}
 
-		const { ok, data } = await save<{ uuid: string }>(
+		const typed = { ...values, weight: weight ?? 0, picture }
+		const before = { ...start, weight: animal?.weight ?? 0, picture: animal?.picture ?? '' }
+		const changes = animal
+			? {
+					uuid: animal.uuid,
+					// Only what was changed: the rest may be newer on the farm than on this phone.
+					...Object.fromEntries(
+						Object.entries(typed).filter(([key, value]) => value !== before[key as 'color'])
+					),
+				}
+			: {
+					// The phone gives it its uuid, so it can be opened and written about without signal.
+					uuid: crypto.randomUUID() as string,
+					...typed,
+					healthStatus: 'healthy' as const,
+					...(mother && { motherUuid: mother.uuid }),
+				}
+		const { ok, queued } = await save(
 			{
 				fn: 'animals',
 				operation: 'upsertAnimal',
-				params: {
-					animal: {
-						...(animal && { uuid: animal.uuid }),
-						...values,
-						weight: weight ?? 0,
-						picture,
-						healthStatus: animal?.healthStatus ?? 'healthy',
-						status: true,
-						soldDate: animal?.soldDate ?? null,
-						deathDate: animal?.deathDate ?? null,
-					},
-				},
+				params: { animal: animal ? changes : { ...changes, isNew: true } },
 			},
 			t(animal ? 'form.saved' : 'animals.added', { number: values.animalId })
 		)
 		if (!ok) return
-		const uuid = animal?.uuid ?? data?.uuid
-		navigate(uuid ? generatePath(AppRoutes.ANIMAL, { animalUuid: uuid }) : AppRoutes.ANIMALS, {
-			replace: true,
-		})
+		if (queued) keepAnimal(changes)
+		navigate(generatePath(AppRoutes.ANIMAL, { animalUuid: changes.uuid }), { replace: true })
 	})
 
 	return (
 		<Page
 			title={animal ? t('animal.editTitle', { number: animal.animalId }) : t('animals.add')}
-			back={AppRoutes.ANIMALS}
+			subtitle={mother && t('animal.calfOf', { number: mother.animalId })}
+			back={
+				animal || mother
+					? generatePath(AppRoutes.ANIMAL, { animalUuid: (animal ?? mother)!.uuid })
+					: AppRoutes.ANIMALS
+			}
 			onSubmit={submit}
 			footer={
 				<SaveButton busy={saving || readingPhoto}>

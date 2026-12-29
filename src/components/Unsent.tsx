@@ -16,7 +16,7 @@ import type { HealthRecordType } from '@/types'
 import { Dialog } from './Dialog'
 import { Button, Icon } from './ui'
 
-const KINDS = ['health', 'animals', 'tasks', 'calendar', 'relations'] as const
+const KINDS = ['health', 'animals', 'tasks', 'calendar'] as const
 
 /** Everything that was written, so it can be done again by hand if it never goes through. */
 const useDescribe = () => {
@@ -48,7 +48,7 @@ const useDescribe = () => {
 			title: kind ? t(`voice.kinds.${kind}`) : t('unsent.change'),
 			detail: [
 				...(all.animalUuids ?? [data.animalUuid]).map(numberOf),
-				data.animalId,
+				data.animalId ?? (fn === 'animals' && numberOf(data.uuid)),
 				data.title ?? data.name,
 				data.type && fn === 'health' && t(`healthType.${data.type as HealthRecordType}`),
 				data.date && capitalize(friendlyDate(data.date)),

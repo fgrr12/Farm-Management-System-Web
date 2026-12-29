@@ -6,7 +6,7 @@ import { AppRoutes } from '@/config/routes'
 
 import { ask } from '@/store/useUi'
 
-import { useAnimal, useSave } from '@/api/hooks'
+import { keepAnimal, useAnimal, useSave } from '@/api/hooks'
 
 import { EarTag } from '@/components/EarTag'
 import { TextField } from '@/components/fields'
@@ -51,22 +51,16 @@ const Form = ({ animal }: { animal: AnimalDetails }) => {
 			return
 		}
 
-		// Its records stay with their own documents; only the animal itself is sent back.
-		const { healthRecords, productionRecords, relatedAnimals, ...own } = animal
-		const { ok } = await save(
-			{
-				fn: 'animals',
-				operation: 'upsertAnimal',
-				params: {
-					animal: {
-						...own,
-						soldDate: why === 'sold' ? date : null,
-						deathDate: why === 'dead' ? date : null,
-					},
-				},
-			},
+		const changes = {
+			uuid: animal.uuid,
+			soldDate: why === 'sold' ? date : null,
+			deathDate: why === 'dead' ? date : null,
+		}
+		const { ok, queued } = await save(
+			{ fn: 'animals', operation: 'upsertAnimal', params: { animal: changes } },
 			t('form.saved')
 		)
+		if (queued) keepAnimal(changes)
 		if (ok) navigate(back, { replace: true })
 	}
 

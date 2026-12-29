@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import type { HealthRecordType, HealthStatus } from '@/types'
 
 export const HEALTH_ICONS: Record<HealthRecordType, string> = {
@@ -35,3 +36,7 @@ export const suggestedStatus = (
 		? current
 		: 'healthy'
 }
+
+/** Twice a day also says "every 12 hours": that is how the label puts it. */
+export const timesPerDayText = (times: number): string =>
+	times === 2 ? i18n.t('health.twiceADay') : i18n.t('health.timesADay', { count: times })

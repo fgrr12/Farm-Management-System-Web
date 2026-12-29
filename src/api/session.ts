@@ -19,6 +19,7 @@ import { useUi } from '@/store/useUi'
 import i18n from '@/i18n'
 import type { User } from '@/types'
 import { call, isNoSignal, queryClient } from './client'
+import { forgetPush, renewPush } from './notices'
 
 const loadProfile = async () => {
 	const user = await call<User>({ fn: 'auth', operation: 'getUserProfile' })
@@ -51,6 +52,7 @@ export const watchSession = () =>
 
 		try {
 			await loadProfile()
+			renewPush()
 		} catch (error) {
 			const refused =
 				error instanceof FirebaseError &&
@@ -73,15 +75,8 @@ export const watchSession = () =>
 		}
 	})
 
-const noteLogin = () =>
-	call({ fn: 'auth', operation: 'trackUserLogin' }).catch(() => {
-		// Only a log of who came in; never a reason to keep someone out.
-	})
-
-export const signInWithEmail = async (email: string, password: string) => {
-	await signInWithEmailAndPassword(auth, email, password)
-	void noteLogin()
-}
+export const signInWithEmail = (email: string, password: string) =>
+	signInWithEmailAndPassword(auth, email, password)
 
 export const signInWithGoogle = () => signInWithPopup(auth, new GoogleAuthProvider())
 
@@ -99,4 +94,7 @@ export const changePassword = async (current: string, next: string) => {
 	await updatePassword(account, next)
 }
 
-export const logOut = () => signOut(auth)
+export const logOut = async () => {
+	await forgetPush()
+	await signOut(auth)
+}

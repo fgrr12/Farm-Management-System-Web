@@ -12,6 +12,7 @@ import type {
 	Farm,
 	FarmData,
 	MilkingRow,
+	MilkRecord,
 	PublicAnimal,
 	Session,
 	Task,
@@ -38,6 +39,9 @@ export const useToday = (date: string) => useApi<TodaySummary>('dashboard', 'get
 export const useAnimals = () => useApi<Animal[]>('animals', 'getAnimalsByFarm')
 export const useAnimal = (animalUuid = '') =>
 	useApi<AnimalDetails>('animals', 'loadAnimalWithDetails', { animalUuid }, animalUuid !== '')
+/** Every milking of a cow, for whoever wants to see further back than her page goes. */
+export const useMilkRecords = (animalUuid: string, enabled: boolean) =>
+	useApi<MilkRecord[]>('production', 'getProductionRecords', { animalUuid }, enabled)
 export const usePublicAnimal = (animalUuid = '') =>
 	useApi<PublicAnimal>('animals', 'getPublicAnimalProfile', { animalUuid })
 export const useMilking = (date: string, session: Session) =>
@@ -56,6 +60,28 @@ export const useAllFarms = (enabled: boolean) =>
 export const useFarm = () => {
 	const farmUuid = useSession((state) => state.farmUuid)
 	return useApi<FarmData>('farms', 'loadFarmBulkData', { farmUuid }, farmUuid !== null)
+}
+
+/** Shows an animal as it was left here, when what was written has to wait for signal. */
+export const keepAnimal = (changes: Partial<Animal> & Pick<Animal, 'uuid'>) => {
+	const { farmUuid } = useSession.getState()
+	queryClient.setQueryData<Animal[]>(
+		['animals', 'getAnimalsByFarm', farmUuid, undefined],
+		(herd = []) =>
+			herd.some(({ uuid }) => uuid === changes.uuid)
+				? herd.map((animal) => (animal.uuid === changes.uuid ? { ...animal, ...changes } : animal))
+				: [...herd, changes as Animal]
+	)
+	queryClient.setQueryData<AnimalDetails>(
+		['animals', 'loadAnimalWithDetails', farmUuid, { animalUuid: changes.uuid }],
+		// One this phone never opened stays unknown; one just added has nothing else yet.
+		(known) =>
+			known
+				? { ...known, ...changes }
+				: changes.animalId
+					? { ...(changes as Animal), healthRecords: [], productionRecords: [], expected: [] }
+					: undefined
+	)
 }
 
 /** Resolves when the signal goes, so whoever waits for an answer stops waiting. */
@@ -88,7 +114,7 @@ export const useSave = () => {
 		write: Call,
 		message?: string,
 		undo?: () => void
-	): Promise<{ ok: boolean; data?: T }> => {
+	): Promise<{ ok: boolean; queued?: boolean; data?: T }> => {
 		const requestId = crypto.randomUUID()
 		const { farmUuid } = useSession.getState()
 		// The farm it was written for, even if another one is on screen when it goes out.
@@ -100,7 +126,7 @@ export const useSave = () => {
 		if (!onlineManager.isOnline()) {
 			mutate(request)
 			showToast(t('offline.queued'), 'ok', undo)
-			return { ok: true }
+			return { ok: true, queued: true }
 		}
 		const waiting = new AbortController()
 		awaited.add(requestId)
@@ -108,7 +134,7 @@ export const useSave = () => {
 			const data = await Promise.race([mutateAsync(request), signalLost(waiting.signal)])
 			if (data === 'lost') {
 				showToast(t('offline.queued'), 'ok', undo)
-				return { ok: true }
+				return { ok: true, queued: true }
 			}
 			if (message) showToast(message, 'ok', undo)
 			return { ok: true, data: data as T }

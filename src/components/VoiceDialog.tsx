@@ -7,6 +7,7 @@ import { call, errorMessage } from '@/api/client'
 import { useAnimals, useFarm, useSave } from '@/api/hooks'
 
 import { capitalize, formatNumber, friendlyDate, weightUnit } from '@/lib/format'
+import { timesPerDayText } from '@/lib/health'
 import { Dialog } from './Dialog'
 import { Button, Icon } from './ui'
 
@@ -145,13 +146,11 @@ export default function VoiceDialog() {
 	const isUnknown = ({ kind, operation: { operation, animalUuid, data } }: Item): boolean => {
 		if (kind === 'production' || kind === 'health') return !numberOf(animalUuid)
 		if (kind === 'animals') return !(operation === 'create' ? data.animalId : numberOf(animalUuid))
-		return kind === 'relations' && !(parentOf(data) && childOf(data))
+		return kind === 'relations' && !(parentOf(data) && numberOf(data.childAnimalUuid))
 	}
 
 	const parentOf = (data: Operation['data']) =>
 		numberOf(data.parentAnimalUuid) ?? data.parentName ?? data.parentAnimalId
-	const childOf = (data: Operation['data']) =>
-		numberOf(data.childAnimalUuid) ?? data.childName ?? data.childAnimalId
 
 	/** What will be written about an animal, one thing after another. */
 	const facts = (data: Operation['data']) => {
@@ -177,13 +176,23 @@ export default function VoiceDialog() {
 	const describe = ({ kind, operation: { operation, animalUuid, data } }: Item): string => {
 		switch (kind) {
 			case 'production':
-				return `${numberOf(animalUuid) ?? '?'}: ${formatNumber(data.quantity)} ${unit}`
+				return [
+					`${numberOf(animalUuid) ?? '?'}: ${formatNumber(data.quantity)} ${unit}`,
+					data.session && t(`session.${data.session as 'morning'}`),
+					data.date && friendlyDate(data.date),
+				]
+					.filter(Boolean)
+					.join(' · ')
 			case 'health':
 				return [
 					numberOf(animalUuid) ?? '?',
 					data.type && t(`healthType.${data.type as 'Checkup'}`),
 					...new Set([data.reason, data.medication]),
 					data.dosage,
+					data.days && timesPerDayText(data.timesPerDay ?? 1),
+					data.days && t('health.daysText', { count: data.days }),
+					data.withdrawalDays && t('voice.noMilkSale', { count: data.withdrawalDays }),
+					data.date && friendlyDate(data.date),
 				]
 					.filter(Boolean)
 					.join(' · ')
@@ -197,11 +206,14 @@ export default function VoiceDialog() {
 					.filter(Boolean)
 					.join(' · ')
 			case 'relations': {
-				const names = { parent: parentOf(data) ?? '?', child: childOf(data) ?? '?' }
-				// The backend takes it as the father when nobody said.
-				const relation = data.relationType ?? 'Father'
-				if (relation === 'Mother') return t('voice.motherOf', names)
-				return relation === 'Father' ? t('voice.fatherOf', names) : t('voice.parentOf', names)
+				const names = {
+					parent: parentOf(data) ?? '?',
+					child: numberOf(data.childAnimalUuid) ?? '?',
+				}
+				// The same the backend goes by: what the parent is, or else what was said.
+				const parent = animals?.find(({ uuid }) => uuid === data.parentAnimalUuid)
+				const isMother = parent ? parent.gender === 'Female' : data.relationType === 'Mother'
+				return t(isMother ? 'voice.motherOf' : 'voice.fatherOf', names)
 			}
 			default: {
 				const date = data.dueDate ?? data.date

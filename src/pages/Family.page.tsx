@@ -6,7 +6,7 @@ import { AppRoutes } from '@/config/routes'
 
 import { ask } from '@/store/useUi'
 
-import { useAnimal, useFarm, useSave } from '@/api/hooks'
+import { keepAnimal, useAnimal, useAnimals, useFarm, useSave } from '@/api/hooks'
 
 import { AnimalPicker } from '@/components/AnimalPicker'
 import { EarTag } from '@/components/EarTag'
@@ -14,76 +14,70 @@ import { TextField } from '@/components/fields'
 import { LoadedPage, Page } from '@/components/Page'
 import { Button, Choice, Icon, Row, Section } from '@/components/ui'
 
-import type { Animal, AnimalDetails, Gender, RelatedAnimal, Relationship } from '@/types'
+import { type Relative, relativesOf } from '@/lib/family'
+import type { Animal, AnimalDetails, Relationship } from '@/types'
 
 type Kind = 'Mother' | 'Father' | 'calf'
 
-const asChild = (gender: Gender): Relationship => (gender === 'Male' ? 'Son' : 'Daughter')
-const asParent = (gender: Gender): Relationship => (gender === 'Male' ? 'Father' : 'Mother')
+/** What to write on the animal to say who its mother or father is. Null takes it away. */
+const parentFields = (relation: 'Mother' | 'Father', uuid: string | null, name = '') =>
+	relation === 'Mother'
+		? { motherUuid: uuid, motherName: name }
+		: { fatherUuid: uuid, fatherName: name }
 
 const Content = ({ animal }: { animal: AnimalDetails }) => {
 	const { t } = useTranslation()
+	const herd = useAnimals().data ?? []
 	const breeds = useFarm().data?.breeds
 	const { save, saving } = useSave()
 	const [kind, setKind] = useState<Kind | null>(null)
 	const [outside, setOutside] = useState('')
-	const { parents, children } = animal.relatedAnimals
-	const taken = new Set([
-		animal.uuid,
-		...parents.map(({ parent }) => parent.animalUuid),
-		...children.map(({ child }) => child.animalUuid),
-	])
-	const has = (relation: Relationship) => parents.some(({ parent }) => parent.relation === relation)
+	const relatives = relativesOf(animal, herd)
+	const taken = new Set([animal.uuid, ...relatives.map((relative) => relative.animal?.uuid)])
+	const has = (wanted: Relationship) => relatives.some(({ relation }) => relation === wanted)
+	const own = animal.gender === 'Male' ? 'Father' : 'Mother'
 
-	const describe = (
-		one: Pick<Animal, 'uuid' | 'animalId'> & { breedUuid?: string },
-		relation: Relationship
-	): RelatedAnimal => ({
-		animalUuid: one.uuid,
-		animalId: one.animalId,
-		breed: breeds?.find(({ uuid }) => uuid === one.breedUuid)?.name ?? '',
-		relation,
-	})
-
-	const add = async (other: Pick<Animal, 'uuid' | 'animalId'> & Partial<Animal>) => {
-		const relation =
-			kind === 'calf'
-				? {
-						parent: describe(animal, asParent(animal.gender)),
-						child: describe(other, asChild(other.gender ?? 'Female')),
-					}
-				: {
-						parent: describe(other, kind as Relationship),
-						child: describe(animal, asChild(animal.gender)),
-					}
-		const { ok } = await save(
-			{ fn: 'relations', operation: 'upsertRelation', params: { relation } },
-			t('form.saved')
+	const write = async (
+		uuid: string,
+		parent: ReturnType<typeof parentFields>,
+		message: 'form.saved' | 'form.deleted'
+	) => {
+		const changes = { uuid, ...parent }
+		const { ok, queued } = await save(
+			{ fn: 'animals', operation: 'upsertAnimal', params: { animal: changes } },
+			t(message)
 		)
+		if (queued) keepAnimal(changes)
+		return ok
+	}
+
+	const add = async (other: Animal | null) => {
+		const ok =
+			kind === 'calf'
+				? await write(other!.uuid, parentFields(own, animal.uuid), 'form.saved')
+				: await write(
+						animal.uuid,
+						parentFields(kind!, other?.uuid ?? null, other ? '' : outside.trim()),
+						'form.saved'
+					)
 		if (ok) {
 			setKind(null)
 			setOutside('')
 		}
 	}
 
-	const remove = async (relationUuid: string, { animalId, relation }: RelatedAnimal) => {
+	const remove = async ({ relation, name, animal: relative }: Relative) => {
 		const sure = await ask({
-			title: t('family.deleteQuestion', { number: animalId, relation: t(`relation.${relation}`) }),
+			title: t('family.deleteQuestion', { number: name, relation: t(`relation.${relation}`) }),
 			message: t('family.deleteMessage'),
 			accept: t('family.deleteAccept'),
 			danger: true,
 		})
 		if (!sure) return
-		await save(
-			{ fn: 'relations', operation: 'deleteRelation', params: { relationUuid } },
-			t('form.deleted')
-		)
+		if (relation === 'Mother' || relation === 'Father') {
+			await write(animal.uuid, parentFields(relation, null), 'form.deleted')
+		} else await write(relative!.uuid, parentFields(own, null), 'form.deleted')
 	}
-
-	const relatives = [
-		...parents.map(({ uuid, parent }) => ({ uuid, relative: parent })),
-		...children.map(({ uuid, child }) => ({ uuid, relative: child })),
-	]
 
 	return (
 		<Page
@@ -92,19 +86,23 @@ const Content = ({ animal }: { animal: AnimalDetails }) => {
 		>
 			{relatives.length === 0 && <p className="text-muted">{t('family.empty')}</p>}
 			<div className="rows">
-				{relatives.map(({ uuid, relative }) => (
+				{relatives.map((relative) => (
 					<Row
-						key={uuid}
-						lead={<EarTag number={relative.animalId} />}
+						key={relative.animal?.uuid ?? relative.relation}
+						lead={<EarTag number={relative.name} />}
 						title={t(`relation.${relative.relation}`)}
-						detail={relative.breed}
+						detail={
+							relative.animal
+								? breeds?.find(({ uuid }) => uuid === relative.animal?.breedUuid)?.name
+								: `${relative.name} · ${t('family.outside')}`
+						}
 						trail={
 							<button
 								type="button"
 								disabled={saving}
-								aria-label={t('family.remove', { number: relative.animalId })}
+								aria-label={t('family.remove', { number: relative.name })}
 								className="grid size-12 place-items-center rounded-lg text-bad hover:bg-panel"
-								onClick={() => remove(uuid, relative)}
+								onClick={() => remove(relative)}
 							>
 								<Icon icon="icon-[ph--trash-bold]" />
 							</button>
@@ -143,20 +141,21 @@ const Content = ({ animal }: { animal: AnimalDetails }) => {
 								/>
 							</div>
 							{outside.trim() && (
-								<Button
-									busy={saving}
-									className="mb-7"
-									onClick={() => add({ uuid: crypto.randomUUID(), animalId: outside.trim() })}
-								>
+								<Button busy={saving} className="mb-7" onClick={() => add(null)}>
 									{t('form.save')}
 								</Button>
 							)}
 						</div>
 					)}
 					<AnimalPicker
-						only={({ uuid, gender }) =>
+						only={({ uuid, gender, ...other }) =>
 							!taken.has(uuid) &&
-							(kind === 'calf' || gender === (kind === 'Mother' ? 'Female' : 'Male'))
+							(kind === 'calf'
+								? // One that already has a mother or a father keeps it.
+									!(own === 'Mother'
+										? other.motherUuid || other.motherName
+										: other.fatherUuid || other.fatherName)
+								: gender === (kind === 'Mother' ? 'Female' : 'Male'))
 						}
 						onPick={add}
 					>

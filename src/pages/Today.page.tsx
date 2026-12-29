@@ -61,6 +61,7 @@ const Milk = ({ milk }: { milk: TodaySummary['milk'] }) => {
 	if (milk.today.cows === 0 && milk.yesterday.cows === 0) return null
 
 	const started = milk.today.cows > 0
+	const { total, withheld } = started ? milk.today : milk.yesterday
 	const missing = milk.yesterday.cows - milk.today.cows
 
 	return (
@@ -79,9 +80,14 @@ const Milk = ({ milk }: { milk: TodaySummary['milk'] }) => {
 							: t('today.cowsDone', { count: milk.today.cows })
 						: t('today.notMilkedYet')}
 				</span>
+				{withheld > 0 && (
+					<span className="block font-bold text-bad">
+						{t('milk.notForSale', { amount: `${formatNumber(withheld)} ${unit}` })}
+					</span>
+				)}
 			</span>
 			<span className="big-number text-5xl whitespace-nowrap">
-				{formatNumber(started ? milk.today.total : milk.yesterday.total)} {unit}
+				{formatNumber(total)} {unit}
 			</span>
 		</Link>
 	)

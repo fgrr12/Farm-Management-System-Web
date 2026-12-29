@@ -6,6 +6,8 @@ import { useUi } from '@/store/useUi'
 import type { Notice } from '@/types'
 import { call } from './client'
 
+const PUSH_TOKEN = 'push-token'
+
 let emulatorConnected = false
 
 /**
@@ -77,7 +79,26 @@ export const enablePush = async (): Promise<boolean> => {
 	const agent = navigator.userAgent
 	const platform = /iPhone|iPad/.test(agent) ? 'ios' : /Android/.test(agent) ? 'android' : 'web'
 	await call({ fn: 'notifications', operation: 'registerDeviceToken', params: { token, platform } })
+	localStorage.setItem(PUSH_TOKEN, token)
 	return true
+}
+
+/** The phone already said yes to notices: they are now for whoever is signed in. */
+export const renewPush = () => {
+	if (canPush() && Notification.permission === 'granted') enablePush().catch(console.warn)
+}
+
+/** Phones are shared: whoever signs out stops getting notices here. Never keeps them waiting. */
+export const forgetPush = async () => {
+	const token = localStorage.getItem(PUSH_TOKEN)
+	if (!token) return
+	localStorage.removeItem(PUSH_TOKEN)
+	await Promise.race([
+		call({ fn: 'notifications', operation: 'removeDeviceToken', params: { token } }).catch(
+			console.warn
+		),
+		new Promise((resolve) => setTimeout(resolve, 3000)),
+	])
 }
 
 /** The worker older versions installed for Firebase; with it alive every notice would show twice. */

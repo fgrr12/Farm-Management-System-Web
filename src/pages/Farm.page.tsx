@@ -8,7 +8,7 @@ import { AppRoutes } from '@/config/routes'
 
 import { useSession } from '@/store/useSession'
 
-import { useFarm, useSave } from '@/api/hooks'
+import { useAnimals, useFarm, useSave } from '@/api/hooks'
 
 import { TextField } from '@/components/fields'
 import { LoadedPage, Page, SaveButton } from '@/components/Page'
@@ -17,6 +17,7 @@ import { Choice } from '@/components/ui'
 import i18n from '@/i18n'
 import { required, text } from '@/lib/schema'
 import type { Farm } from '@/types'
+import { Facts } from './Animal.page'
 
 const schema = z.object({
 	name: required(100),
@@ -28,7 +29,7 @@ const schema = z.object({
 })
 
 /** Also creates one: that is what the admin's "new farm" opens. */
-export const FarmForm = ({ farm }: { farm?: Farm }) => {
+export const FarmForm = ({ farm, inUse }: { farm?: Farm; inUse?: boolean }) => {
 	const { t } = useTranslation()
 	const navigate = useNavigate()
 	const { save, saveNow, saving } = useSave()
@@ -51,18 +52,17 @@ export const FarmForm = ({ farm }: { farm?: Farm }) => {
 	})
 	const back = farm ? AppRoutes.MORE : AppRoutes.FARMS
 
-	const submit = handleSubmit(async (values) => {
+	const submit = handleSubmit(async ({ liquidUnit, weightUnit, temperatureUnit, ...values }) => {
 		const request = {
 			fn: 'farms',
 			operation: 'upsertFarm',
 			params: {
 				farm: {
-					taxDetailsUuid: '',
-					status: true,
-					// Reminders go out at the farm's own hour.
-					timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-					...farm,
+					...(farm && { uuid: farm.uuid }),
 					...values,
+					...(!inUse && { liquidUnit, weightUnit, temperatureUnit }),
+					// Reminders go out at the farm's own hour.
+					timezone: farm?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
 				},
 			},
 		}
@@ -92,36 +92,51 @@ export const FarmForm = ({ farm }: { farm?: Farm }) => {
 					error={errors.address?.message}
 					{...register('address')}
 				/>
-				<Choice
-					label={t('farm.milkIn')}
-					name="liquidUnit"
-					value={watch('liquidUnit')}
-					onChange={(value) => setValue('liquidUnit', value)}
-					options={[
-						{ value: 'L', label: t('farm.units.L') },
-						{ value: 'Gal', label: t('farm.units.Gal') },
-					]}
-				/>
-				<Choice
-					label={t('farm.weightIn')}
-					name="weightUnit"
-					value={watch('weightUnit')}
-					onChange={(value) => setValue('weightUnit', value)}
-					options={[
-						{ value: 'Kg', label: t('farm.units.Kg') },
-						{ value: 'P', label: t('farm.units.P') },
-					]}
-				/>
-				<Choice
-					label={t('farm.temperatureIn')}
-					name="temperatureUnit"
-					value={watch('temperatureUnit')}
-					onChange={(value) => setValue('temperatureUnit', value)}
-					options={[
-						{ value: '°C', label: '°C' },
-						{ value: '°F', label: '°F' },
-					]}
-				/>
+				{farm && inUse ? (
+					<div>
+						<Facts
+							facts={[
+								[t('farm.milkIn'), t(`farm.units.${farm.liquidUnit}`)],
+								[t('farm.weightIn'), t(`farm.units.${farm.weightUnit}`)],
+								[t('farm.temperatureIn'), farm.temperatureUnit],
+							]}
+						/>
+						<p className="mt-2 text-[0.94rem] text-muted">{t('farm.unitsFixed')}</p>
+					</div>
+				) : (
+					<>
+						<Choice
+							label={t('farm.milkIn')}
+							name="liquidUnit"
+							value={watch('liquidUnit')}
+							onChange={(value) => setValue('liquidUnit', value)}
+							options={[
+								{ value: 'L', label: t('farm.units.L') },
+								{ value: 'Gal', label: t('farm.units.Gal') },
+							]}
+						/>
+						<Choice
+							label={t('farm.weightIn')}
+							name="weightUnit"
+							value={watch('weightUnit')}
+							onChange={(value) => setValue('weightUnit', value)}
+							options={[
+								{ value: 'Kg', label: t('farm.units.Kg') },
+								{ value: 'P', label: t('farm.units.P') },
+							]}
+						/>
+						<Choice
+							label={t('farm.temperatureIn')}
+							name="temperatureUnit"
+							value={watch('temperatureUnit')}
+							onChange={(value) => setValue('temperatureUnit', value)}
+							options={[
+								{ value: '°C', label: '°C' },
+								{ value: '°F', label: '°F' },
+							]}
+						/>
+					</>
+				)}
 				<Choice
 					label={t('farm.language')}
 					name="language"
@@ -139,9 +154,10 @@ export const FarmForm = ({ farm }: { farm?: Farm }) => {
 
 export default function FarmPage() {
 	const { t } = useTranslation()
+	const animals = useAnimals().data
 	return (
 		<LoadedPage title={t('nav.farm')} back={AppRoutes.MORE} query={useFarm()}>
-			{({ farm }) => <FarmForm farm={farm} />}
+			{({ farm }) => <FarmForm farm={farm} inUse={animals?.length !== 0} />}
 		</LoadedPage>
 	)
 }

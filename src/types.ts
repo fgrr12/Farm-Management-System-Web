@@ -1,6 +1,7 @@
 export type Role = 'employee' | 'owner' | 'admin'
 export type Language = 'spa' | 'eng'
 export type Gender = 'Male' | 'Female'
+/** 'withdrawal' is only in old animals. */
 export type HealthStatus = 'healthy' | 'sick' | 'treatment' | 'critical' | 'withdrawal' | 'unknown'
 export type Session = 'morning' | 'afternoon'
 
@@ -79,12 +80,20 @@ export interface Animal {
 	purchaseDate?: string | null
 	soldDate?: string | null
 	deathDate?: string | null
+	/** Parents from this farm; its calves are the animals that point at it. */
+	motherUuid?: string | null
+	fatherUuid?: string | null
+	/** Parents from outside are only a name. */
+	motherName?: string | null
+	fatherName?: string | null
 }
 
 export interface AnimalDetails extends Animal {
 	healthRecords: HealthRecord[]
+	/** The latest ones: `useMilkRecords` brings the rest. */
 	productionRecords: MilkRecord[]
-	relatedAnimals: { parents: Relation[]; children: Relation[] }
+	/** Dryings, births and check-ups still to happen. */
+	expected: CalendarEvent[]
 }
 
 export const HEALTH_TYPES = [
@@ -115,8 +124,9 @@ export interface HealthRecord {
 	temperature?: number | null
 	medication?: string | null
 	dosage?: string | null
-	frequency?: string | null
-	duration?: string | null
+	timesPerDay?: number | null
+	/** For how many days; null when it was given only once. */
+	days?: number | null
 	withdrawalDays?: number | null
 	withdrawalEndDate?: string | null
 	batchNumber?: string | null
@@ -143,32 +153,20 @@ export interface DailyMilk {
 	date: string
 	total: number
 	cows: number
+	/** The part that cannot be sold. */
+	withheld: number
 }
 
 export type Relationship = 'Father' | 'Mother' | 'Daughter' | 'Son'
-
-export interface RelatedAnimal {
-	animalUuid: string
-	animalId: string
-	breed: string
-	relation: Relationship
-}
-
-export interface Relation {
-	uuid: string
-	parent: RelatedAnimal
-	child: RelatedAnimal
-}
 
 export interface Task {
 	uuid: string
 	title: string
 	description: string
-	status: 'todo' | 'in-progress' | 'done' | 'archived' | 'overdue'
+	status: 'todo' | 'in-progress' | 'done' | 'archived'
 	priority: 'low' | 'medium' | 'high' | 'critical'
 	assignedTo?: string | null
 	dueDate?: string | null
-	speciesUuid?: string
 }
 
 export interface CalendarEvent {
@@ -205,7 +203,7 @@ export interface TodaySummary {
 	attention: AttentionItem[]
 	tasks: Task[]
 	events: CalendarEvent[]
-	milk: { today: { total: number; cows: number }; yesterday: { total: number; cows: number } }
+	milk: { today: Omit<DailyMilk, 'date'>; yesterday: Omit<DailyMilk, 'date'> }
 }
 
 export interface PublicAnimal {

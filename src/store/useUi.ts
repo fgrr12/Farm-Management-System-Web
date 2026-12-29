@@ -13,6 +13,8 @@ interface Question {
 	title: string
 	message?: string
 	accept: string
+	/** "No, volver" when it is left out. */
+	refuse?: string
 	danger?: boolean
 	answer: (accepted: boolean) => void
 }

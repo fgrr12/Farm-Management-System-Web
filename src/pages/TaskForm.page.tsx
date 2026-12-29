@@ -57,9 +57,7 @@ const Form = ({ task }: { task?: Task }) => {
 				operation: 'upsertTask',
 				params: {
 					task: {
-						status: 'todo',
-						speciesUuid: '',
-						...task,
+						...(task && { uuid: task.uuid }),
 						...values,
 						assignedTo: values.assignedTo || null,
 						dueDate: values.dueDate || null,
