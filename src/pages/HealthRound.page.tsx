@@ -110,6 +110,7 @@ export default function HealthRoundPage() {
 	const [medication, setMedication] = useState('')
 	const [date, setDate] = useState(today)
 	const [withdrawal, setWithdrawal] = useState('')
+	const [meatWithdrawal, setMeatWithdrawal] = useState('')
 	const [batchNumber, setBatchNumber] = useState('')
 	const [chosen, setChosen] = useState(new Set<string>())
 	const [checked, setChecked] = useState(false)
@@ -119,11 +120,13 @@ export default function HealthRoundPage() {
 		chosen.size === 0 ||
 		!!animals.data?.some(({ uuid, gender }) => gender === 'Female' && chosen.has(uuid))
 	const withdrawalDays = someFemale ? parseDecimal(withdrawal) : null
+	const meatWithdrawalDays = parseDecimal(meatWithdrawal)
 	const badDays = Number.isNaN(withdrawalDays)
+	const badMeatDays = Number.isNaN(meatWithdrawalDays)
 
 	const submit = async () => {
 		setChecked(true)
-		if (!medication.trim() || badDays) {
+		if (!medication.trim() || badDays || badMeatDays) {
 			window.scrollTo({ top: 0, behavior: 'smooth' })
 			return
 		}
@@ -146,6 +149,7 @@ export default function HealthRoundPage() {
 						reviewedBy: '',
 						batchNumber: batchNumber.trim(),
 						withdrawalDays,
+						meatWithdrawalDays,
 						status: true,
 					},
 				},
@@ -201,6 +205,15 @@ export default function HealthRoundPage() {
 						error={badDays ? 'errors.number' : undefined}
 					/>
 				)}
+				<NumberField
+					label={t('health.meatWithdrawal')}
+					hint={t('health.meatWithdrawalHint')}
+					unit={t('health.daysUnit')}
+					optional
+					value={meatWithdrawal}
+					onChange={(event) => setMeatWithdrawal(event.target.value)}
+					error={badMeatDays ? 'errors.number' : undefined}
+				/>
 				<TextField
 					type="date"
 					label={t('health.when')}

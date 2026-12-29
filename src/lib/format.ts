@@ -1,7 +1,7 @@
 import dayjs from 'dayjs'
 
 import i18n from '@/i18n'
-import type { Animal, CalendarEvent, Farm } from '@/types'
+import type { Animal, CalendarEvent, Farm, HealthRecord } from '@/types'
 
 const DATE = 'YYYY-MM-DD'
 
@@ -59,8 +59,30 @@ export const ageOf = (birthDate: string): string => {
 export const weightUnit = (farm?: Pick<Farm, 'weightUnit'>): string =>
 	farm?.weightUnit === 'P' ? 'lb' : 'kg'
 
-export const isOnFarm = (animal: Pick<Animal, 'soldDate' | 'deathDate'>): boolean =>
-	!animal.soldDate && !animal.deathDate
+export const isOnFarm = (animal: Pick<Animal, 'soldDate' | 'deathDate' | 'lostDate'>): boolean =>
+	!animal.soldDate && !animal.deathDate && !animal.lostDate
+
+/** The number of a SENASA tag as it is stored: the 15 digits, or the last nine. Else, null. */
+export const parseOfficialId = (text: string): string | null => {
+	const digits = text.replace(/[\s.-]/g, '')
+	return /^(188\d{12}|\d{9})?$/.test(digits) ? digits : null
+}
+
+/** The same tag, written whole or only with its last nine digits. */
+export const sameOfficialId = (a?: string | null, b?: string | null): boolean =>
+	!!a && !!b && a.slice(-9) === b.slice(-9)
+
+/** Last day an animal has to wait for a medicine, if it is still waiting on `date`. */
+export const waitsUntil = (
+	records: Pick<HealthRecord, 'withdrawalEndDate' | 'meatWithdrawalEndDate'>[],
+	field: 'withdrawalEndDate' | 'meatWithdrawalEndDate',
+	date = today()
+): string | undefined =>
+	records
+		.map((record) => record[field] ?? '')
+		.filter((end) => end >= date)
+		.sort()
+		.at(-1)
 
 /** An animal of the breed there is most of. */
 export const mostCommonBreed = <T extends Pick<Animal, 'breedUuid'>>(

@@ -41,7 +41,9 @@
 		"unexpected": "No se pudo. Intente otra vez.",
 		"photo": "No se pudo abrir esa foto. Pruebe con otra.",
 		"repeatedNumber": "Ya hay un animal con ese número",
-		"breedNeedsSignal": "Para agregar una raza nueva hace falta señal"
+		"breedNeedsSignal": "Para agregar una raza nueva hace falta señal",
+		"officialId": "Son 15 números que empiezan con 188, o los últimos 9",
+		"repeatedOfficialId": "Ese arete oficial ya lo tiene otro animal, quizá uno que ya no está en la finca"
 	},
 	"offline": {
 		"bar": "Sin señal. Puede seguir anotando.",
@@ -114,7 +116,9 @@
 		"unknown": "Sin revisar",
 		"sold": "Vendida",
 		"sold_male": "Vendido",
-		"dead": "Murió"
+		"dead": "Murió",
+		"lost": "Perdida",
+		"lost_male": "Perdido"
 	},
 	"session": {
 		"morning": "Mañana",
@@ -285,7 +289,8 @@
 			"color": "Color",
 			"origin": "De dónde vino",
 			"weight": "Peso",
-			"photo": "Foto"
+			"photo": "Foto",
+			"officialId": "Arete oficial (SENASA)"
 		},
 		"seeAllMilk": "Ver todos los ordeños",
 		"expects": {
@@ -295,7 +300,15 @@
 		},
 		"wasExpected": "Se esperaba {{date}}",
 		"bornHere": "Nació en la finca",
-		"calfOf": "Cría de la {{number}}"
+		"calfOf": "Cría de la {{number}}",
+		"officialIdHint": "Los 15 números del arete amarillo, o solo los últimos 9",
+		"noMeatUntil": "No mandar al matadero. Último día: {{date}}",
+		"tagDamaged": "Perdió o dañó el arete oficial",
+		"tagQuestion": "¿Perdió o dañó el arete oficial?",
+		"tagMessage": "Hay que avisarle a SENASA. Se anota una tarea para el {{date}}.",
+		"tagAccept": "Anotar la tarea",
+		"tagTask": "Avisar a SENASA que el animal {{number}} perdió o dañó el arete",
+		"tagTaskMore": "Solo alguien autorizado por SENASA lo puede cambiar. Número oficial: {{officialId}}"
 	},
 	"leave": {
 		"title": "Ya no está en la finca",
@@ -309,7 +322,13 @@
 		"deleteQuestion": "¿Borrar el animal {{number}}?",
 		"deleteMessage": "Se borra con toda su historia y no se puede recuperar.",
 		"deleteAccept": "Borrar animal",
-		"deleted": "Animal borrado"
+		"deleted": "Animal borrado",
+		"lost": "Se perdió o se lo robaron",
+		"medicineQuestion": "Todavía tiene medicina. ¿Seguir?",
+		"medicine": "Tiene medicina reciente. No puede ir al matadero hasta que pase este día: {{date}}. Si se vende para otra finca, avísele al comprador.",
+		"medicineAccept": "Sí, se vendió",
+		"guide": "Antes de que salga de la finca, saque la guía en Trazar-Agro.",
+		"report": "Hay que reportarlo en Trazar-Agro en 5 días. La app le anota la tarea."
 	},
 	"sick": {
 		"title": "Animal enfermo",
@@ -358,7 +377,9 @@
 		"addCalfQuestion": "¿Agregar la cría?",
 		"addCalfMessage": "Queda anotada como cría de la {{number}}.",
 		"addCalf": "Agregar la cría",
-		"noCalf": "Ahora no"
+		"noCalf": "Ahora no",
+		"meatWithdrawal": "Días sin mandar al matadero",
+		"meatWithdrawalHint": "Lo dice la etiqueta, en “carne”. La app le avisa si lo va a vender antes."
 	},
 	"round": {
 		"title": "Vacunar varios",
@@ -522,7 +543,9 @@
 		"removeOne": "Quitar {{number}}",
 		"tapToRemove": "Toque un número para quitarlo.",
 		"blocked": "Quite lo que está en rojo para poder guardar.",
-		"calfOf": "cría de la {{parent}}"
+		"calfOf": "cría de la {{parent}}",
+		"noMeatSale_one": "1 día sin mandar al matadero",
+		"noMeatSale_other": "{{count}} días sin mandar al matadero"
 	},
 	"species": {
 		"name": "Nombre",
@@ -580,7 +603,11 @@
 			"Kg": "Kilos",
 			"P": "Libras"
 		},
-		"unitsFixed": "Ya hay cosas anotadas con estas medidas, por eso no se pueden cambiar."
+		"unitsFixed": "Ya hay cosas anotadas con estas medidas, por eso no se pueden cambiar.",
+		"senasaCode": "Código de la finca en SENASA",
+		"senasaCodeHint": "Lo piden para comprar los aretes y sacar las guías",
+		"cvo": "Número del CVO",
+		"cvoHint": "Es el permiso de SENASA para tener animales"
 	},
 	"farms": {
 		"help": "Escoja la que quiere ver",

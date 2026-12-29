@@ -2,7 +2,16 @@ import dayjs from 'dayjs'
 import { describe, expect, it } from 'vitest'
 
 import i18n from '@/i18n'
-import { ageOf, byNumber, friendlyDate, parseDecimal, toInput } from './format'
+import {
+	ageOf,
+	byNumber,
+	friendlyDate,
+	parseDecimal,
+	parseOfficialId,
+	sameOfficialId,
+	toInput,
+	waitsUntil,
+} from './format'
 
 describe('format', () => {
 	it('reads decimals with comma or point and refuses the rest', () => {
@@ -25,6 +34,29 @@ describe('format', () => {
 	it('orders tag numbers like a person', () => {
 		const ids = ['10', '9', 'A-3', '101'].map((animalId) => ({ animalId }))
 		expect(ids.sort(byNumber).map((a) => a.animalId)).toEqual(['9', '10', '101', 'A-3'])
+	})
+
+	it('reads the number of an official tag however it is written', () => {
+		expect(parseOfficialId('188 000 123-456-789')).toBe('188000123456789')
+		expect(parseOfficialId('123456789')).toBe('123456789')
+		expect(parseOfficialId(' ')).toBe('')
+		expect(['12345678', '999000123456789', '12345678A'].map(parseOfficialId)).toEqual([
+			null,
+			null,
+			null,
+		])
+		expect(sameOfficialId('188000123456789', '123456789')).toBe(true)
+		expect(sameOfficialId('', '')).toBe(false)
+	})
+
+	it('knows until when a medicine keeps an animal waiting', () => {
+		const records = [
+			{ meatWithdrawalEndDate: '2026-12-31' },
+			{ withdrawalEndDate: '2027-02-01', meatWithdrawalEndDate: '2027-01-05' },
+			{},
+		]
+		expect(waitsUntil(records, 'meatWithdrawalEndDate', '2027-01-05')).toBe('2027-01-05')
+		expect(waitsUntil(records, 'meatWithdrawalEndDate', '2027-01-06')).toBeUndefined()
 	})
 
 	it('speaks the chosen language', async () => {

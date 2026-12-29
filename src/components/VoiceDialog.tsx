@@ -246,6 +246,7 @@ export default function VoiceDialog() {
 				statusText(data.healthStatus, animalUuid),
 			data.soldDate && `${t('status.sold')}: ${friendlyDate(data.soldDate)}`,
 			data.deathDate && `${t('status.dead')}: ${friendlyDate(data.deathDate)}`,
+			data.lostDate && `${t('status.lost')}: ${friendlyDate(data.lostDate)}`,
 		]
 	}
 
@@ -300,6 +301,7 @@ export default function VoiceDialog() {
 					data.days && timesPerDayText(data.timesPerDay ?? 1),
 					data.days && t('health.daysText', { count: data.days }),
 					data.withdrawalDays && t('voice.noMilkSale', { count: data.withdrawalDays }),
+					data.meatWithdrawalDays && t('voice.noMeatSale', { count: data.meatWithdrawalDays }),
 					data.date && friendlyDate(data.date),
 					status && t('voice.becomes', { status: statusText(status, animalUuid).toLowerCase() })
 				)

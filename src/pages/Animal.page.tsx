@@ -5,9 +5,9 @@ import { generatePath, useParams } from 'react-router-dom'
 
 import { AppRoutes } from '@/config/routes'
 
-import { showToast } from '@/store/useUi'
+import { ask, showToast } from '@/store/useUi'
 
-import { useAnimal, useAnimals, useFarm, useMilkRecords } from '@/api/hooks'
+import { useAnimal, useAnimals, useFarm, useMilkRecords, useSave } from '@/api/hooks'
 
 import { EarTag } from '@/components/EarTag'
 import { EVENT_ICONS } from '@/components/EventRow'
@@ -17,12 +17,14 @@ import { Button, ButtonLink, Icon, Row, Section } from '@/components/ui'
 
 import { relativesOf } from '@/lib/family'
 import {
+	addDays,
 	ageOf,
 	capitalize,
 	formatNumber,
 	friendlyDate,
 	isOnFarm,
 	today,
+	waitsUntil,
 	weightUnit,
 } from '@/lib/format'
 import { HEALTH_ICONS, isUnwell } from '@/lib/health'
@@ -134,11 +136,31 @@ const Details = ({ animal }: { animal: AnimalDetails }) => {
 	const species = data?.species.find(({ uuid }) => uuid === animal.speciesUuid)?.name
 	const date = today()
 
-	const noSaleUntil = animal.healthRecords
-		.map(({ withdrawalEndDate }) => withdrawalEndDate ?? '')
-		.filter((end) => end >= date)
-		.sort()
-		.at(-1)
+	const noSaleUntil = waitsUntil(animal.healthRecords, 'withdrawalEndDate')
+	const noMeatUntil = waitsUntil(animal.healthRecords, 'meatWithdrawalEndDate')
+	const goneOn = animal.deathDate || animal.soldDate || animal.lostDate
+
+	const { save, saving } = useSave()
+	/** Decree 44336 gives 5 working days: counting all of them is never late. */
+	const reportTag = async () => {
+		const dueDate = addDays(date, 5)
+		const sure = await ask({
+			title: t('animal.tagQuestion'),
+			message: t('animal.tagMessage', { date: friendlyDate(dueDate) }),
+			accept: t('animal.tagAccept'),
+		})
+		if (!sure) return
+		const title = t('animal.tagTask', { number: animal.animalId })
+		const description = t('animal.tagTaskMore', { officialId: animal.officialId })
+		await save(
+			{
+				fn: 'tasks',
+				operation: 'upsertTask',
+				params: { task: { title, description, dueDate, priority: 'high' } },
+			},
+			t('tasks.saved')
+		)
+	}
 
 	const recordTitle = (record: HealthRecord) =>
 		record.reason || record.medication || t(`healthType.${record.type}`)
@@ -161,14 +183,15 @@ const Details = ({ animal }: { animal: AnimalDetails }) => {
 					>
 						{statusText(animal)}
 					</p>
-					{(animal.soldDate || animal.deathDate) && (
-						<p className="text-muted">
-							{capitalize(friendlyDate((animal.deathDate || animal.soldDate)!))}
-						</p>
-					)}
+					{goneOn && <p className="text-muted">{capitalize(friendlyDate(goneOn))}</p>}
 					{present && noSaleUntil && (
 						<p className="font-bold text-bad">
 							{t('today.noMilkUntil', { date: friendlyDate(noSaleUntil) })}
+						</p>
+					)}
+					{present && noMeatUntil && (
+						<p className="font-bold text-bad">
+							{t('animal.noMeatUntil', { date: friendlyDate(noMeatUntil) })}
 						</p>
 					)}
 					{animal.birthDate && present && (
@@ -259,6 +282,7 @@ const Details = ({ animal }: { animal: AnimalDetails }) => {
 					<Section title={t('animal.data')}>
 						<Facts
 							facts={[
+								[t('animal.fields.officialId'), animal.officialId],
 								[t('animal.fields.species'), species],
 								[t('animal.fields.breed'), breed],
 								[t('animal.fields.color'), animal.color],
@@ -312,6 +336,11 @@ const Details = ({ animal }: { animal: AnimalDetails }) => {
 							>
 								{t('animal.share')}
 							</Button>
+							{present && animal.officialId && (
+								<Button look="outline" icon="icon-[ph--tag-bold]" busy={saving} onClick={reportTag}>
+									{t('animal.tagDamaged')}
+								</Button>
+							)}
 							<ButtonLink
 								to={generatePath(AppRoutes.LEAVE_FARM, { animalUuid })}
 								look="outline"

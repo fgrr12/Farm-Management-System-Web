@@ -13,7 +13,7 @@ import { TextField } from '@/components/fields'
 import { LoadedPage, Page, SaveButton } from '@/components/Page'
 import { Choice } from '@/components/ui'
 
-import { isOnFarm, today } from '@/lib/format'
+import { friendlyDate, isOnFarm, today, waitsUntil } from '@/lib/format'
 import type { AnimalDetails } from '@/types'
 
 const Form = ({ animal }: { animal: AnimalDetails }) => {
@@ -21,11 +21,19 @@ const Form = ({ animal }: { animal: AnimalDetails }) => {
 	const navigate = useNavigate()
 	const { save, saving } = useSave()
 	const present = isOnFarm(animal)
-	const [why, setWhy] = useState<'sold' | 'dead' | 'mistake' | 'back' | undefined>(
+	const [why, setWhy] = useState<'sold' | 'dead' | 'lost' | 'mistake' | 'back' | undefined>(
 		present ? undefined : 'back'
 	)
 	const [checked, setChecked] = useState(false)
 	const [date, setDate] = useState(today)
+	// Whoever only wrote down the wait for the milk is told too: the medicine is still in the meat.
+	const medicineUntil = [
+		waitsUntil(animal.healthRecords, 'meatWithdrawalEndDate', date),
+		waitsUntil(animal.healthRecords, 'withdrawalEndDate', date),
+	]
+		.filter((end) => end !== undefined)
+		.sort()
+		.at(-1)
 	const back = generatePath(AppRoutes.ANIMAL, { animalUuid: animal.uuid })
 
 	const submit = async () => {
@@ -51,10 +59,21 @@ const Form = ({ animal }: { animal: AnimalDetails }) => {
 			return
 		}
 
+		if (why === 'sold' && medicineUntil) {
+			const sure = await ask({
+				title: t('leave.medicineQuestion'),
+				message: t('leave.medicine', { date: friendlyDate(medicineUntil) }),
+				accept: t('leave.medicineAccept'),
+				danger: true,
+			})
+			if (!sure) return
+		}
+
 		const changes = {
 			uuid: animal.uuid,
 			soldDate: why === 'sold' ? date : null,
 			deathDate: why === 'dead' ? date : null,
+			lostDate: why === 'lost' ? date : null,
 		}
 		const { ok, queued } = await save(
 			{ fn: 'animals', operation: 'upsertAnimal', params: { animal: changes } },
@@ -100,10 +119,15 @@ const Form = ({ animal }: { animal: AnimalDetails }) => {
 							icon: 'icon-[ph--currency-circle-dollar-bold]',
 						},
 						{ value: 'dead', label: t('leave.dead'), icon: 'icon-[ph--x-circle-bold]' },
+						{
+							value: 'lost',
+							label: t('leave.lost'),
+							icon: 'icon-[ph--question-bold]',
+						},
 						{ value: 'mistake', label: t('leave.mistake'), icon: 'icon-[ph--trash-bold]' },
 					]}
 				/>
-				{(why === 'sold' || why === 'dead') && (
+				{(why === 'sold' || why === 'dead' || why === 'lost') && (
 					<TextField
 						type="date"
 						label={t('leave.when')}
@@ -113,6 +137,13 @@ const Form = ({ animal }: { animal: AnimalDetails }) => {
 						onChange={(event) => event.target.value && setDate(event.target.value)}
 					/>
 				)}
+				{why === 'sold' && medicineUntil && (
+					<p className="font-bold text-bad">
+						{t('leave.medicine', { date: friendlyDate(medicineUntil) })}
+					</p>
+				)}
+				{why === 'sold' && animal.officialId && <p>{t('leave.guide')}</p>}
+				{(why === 'dead' || why === 'lost') && animal.officialId && <p>{t('leave.report')}</p>}
 			</div>
 		</Page>
 	)

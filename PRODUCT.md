@@ -33,7 +33,7 @@ One farm, one shared record: what the vaquero notes in the corral is what the ow
 
 ## Capabilities and Constraints
 
-- Animals, species and breeds, health records, production records, family relations, tasks, calendar with reminders, employees, tax details with printable card, voice notes that become records, push notifications, installable PWA.
+- Animals, species and breeds, health records, production records, family relations, tasks, calendar with reminders, employees, tax details with printable card, official SENASA tag numbers with the tasks to report them in Trazar-Agro, voice notes that become records, push notifications, installable PWA.
 - Roles: `employee`, `owner`, `admin`. Employees and tax details are for owner and admin.
 - Spanish is the default language; English must stay complete.
 - Firebase is the only backend; the web app talks to callable functions.

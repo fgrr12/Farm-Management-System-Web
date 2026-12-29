@@ -22,6 +22,8 @@ import { Facts } from './Animal.page'
 const schema = z.object({
 	name: required(100),
 	address: text(200),
+	senasaCode: text(50),
+	cvo: text(50),
 	liquidUnit: z.enum(['L', 'Gal']),
 	weightUnit: z.enum(['Kg', 'P']),
 	temperatureUnit: z.enum(['°C', '°F']),
@@ -49,6 +51,8 @@ export const FarmForm = ({ farm, inUse }: { farm?: Farm; inUse?: boolean }) => {
 		defaultValues: {
 			name: farm?.name ?? '',
 			address: farm?.address ?? '',
+			senasaCode: farm?.senasaCode ?? '',
+			cvo: farm?.cvo ?? '',
 			liquidUnit: farm?.liquidUnit ?? 'L',
 			weightUnit: farm?.weightUnit ?? 'Kg',
 			temperatureUnit: farm?.temperatureUnit ?? '°C',
@@ -98,6 +102,22 @@ export const FarmForm = ({ farm, inUse }: { farm?: Farm; inUse?: boolean }) => {
 					optional
 					error={errors.address?.message}
 					{...register('address')}
+				/>
+				<TextField
+					label={t('farm.senasaCode')}
+					hint={t('farm.senasaCodeHint')}
+					optional
+					autoComplete="off"
+					error={errors.senasaCode?.message}
+					{...register('senasaCode')}
+				/>
+				<TextField
+					label={t('farm.cvo')}
+					hint={t('farm.cvoHint')}
+					optional
+					autoComplete="off"
+					error={errors.cvo?.message}
+					{...register('cvo')}
 				/>
 				<SelectField
 					label={t('farm.timezone')}

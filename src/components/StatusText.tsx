@@ -10,10 +10,12 @@ export const useStatusText = () => {
 		gender,
 		soldDate,
 		deathDate,
-	}: Pick<Animal, 'healthStatus' | 'gender' | 'soldDate' | 'deathDate'>): string => {
+		lostDate,
+	}: Pick<Animal, 'healthStatus' | 'gender' | 'soldDate' | 'deathDate' | 'lostDate'>): string => {
 		if (deathDate) return t('status.dead')
 		const context = gender === 'Male' ? 'male' : undefined
 		if (soldDate) return t('status.sold', { context })
+		if (lostDate) return t('status.lost', { context })
 		return t(`status.${healthStatus}`, { context })
 	}
 }

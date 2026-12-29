@@ -15,7 +15,15 @@ import { MoreFields, NumberField, SelectField, TextField } from '@/components/fi
 import { LoadedPage, Page, SaveButton } from '@/components/Page'
 import { Button, Choice, Icon } from '@/components/ui'
 
-import { isOnFarm, mostCommonBreed, today, toInput, weightUnit } from '@/lib/format'
+import {
+	isOnFarm,
+	mostCommonBreed,
+	parseOfficialId,
+	sameOfficialId,
+	today,
+	toInput,
+	weightUnit,
+} from '@/lib/format'
 import { photoUrl, shrinkPhoto } from '@/lib/photo'
 import { decimal, required, text } from '@/lib/schema'
 import type { AnimalDetails, FarmData } from '@/types'
@@ -26,6 +34,12 @@ const COW_GESTATION_DAYS = 283
 const schema = z
 	.object({
 		animalId: required(50),
+		officialId: z.string().transform((value, context) => {
+			const number = parseOfficialId(value)
+			if (number !== null) return number
+			context.addIssue({ code: 'custom', message: 'errors.officialId' })
+			return z.NEVER
+		}),
 		gender: z.enum(['Male', 'Female'], 'errors.choose'),
 		speciesUuid: text(),
 		newSpecies: text(),
@@ -68,6 +82,7 @@ const Form = ({ animal, farmData }: { animal?: AnimalDetails; farmData: FarmData
 
 	const start = {
 		animalId: animal?.animalId ?? '',
+		officialId: animal?.officialId ?? '',
 		gender: animal?.gender ?? ('Female' as const),
 		speciesUuid: firstSpecies,
 		newSpecies: species.length === 0 ? t('animal.cattle') : '',
@@ -117,6 +132,16 @@ const Form = ({ animal, farmData }: { animal?: AnimalDetails; farmData: FarmData
 		)
 		if (repeated) {
 			setError('animalId', { message: 'errors.repeatedNumber' }, { shouldFocus: true })
+			return
+		}
+		// Not even that of one that is gone: an official number is for life.
+		if (
+			animals.some(
+				(other) =>
+					other.uuid !== animal?.uuid && sameOfficialId(other.officialId, values.officialId)
+			)
+		) {
+			setError('officialId', { message: 'errors.repeatedOfficialId' }, { shouldFocus: true })
 			return
 		}
 		if ((values.speciesUuid === NEW || typesBreed) && !navigator.onLine) {
@@ -299,8 +324,17 @@ const Form = ({ animal, farmData }: { animal?: AnimalDetails; farmData: FarmData
 
 				<MoreFields
 					title={t('form.more')}
-					open={!!animal || !!errors.weight || !!errors.purchaseDate}
+					open={!!animal || !!errors.weight || !!errors.purchaseDate || !!errors.officialId}
 				>
+					<TextField
+						label={t('animal.fields.officialId')}
+						hint={t('animal.officialIdHint')}
+						optional
+						inputMode="numeric"
+						autoComplete="off"
+						error={errors.officialId?.message}
+						{...register('officialId')}
+					/>
 					<NumberField
 						label={t('animal.fields.weight')}
 						unit={weightUnit(farm)}

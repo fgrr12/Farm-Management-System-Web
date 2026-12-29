@@ -23,6 +23,9 @@ export interface Farm {
 	taxDetailsUuid: string
 	name: string
 	address: string
+	/** What SENASA knows the farm by, and its permit to keep animals. */
+	senasaCode?: string
+	cvo?: string
 	liquidUnit: 'L' | 'Gal'
 	weightUnit: 'Kg' | 'P'
 	temperatureUnit: '°C' | '°F'
@@ -69,6 +72,8 @@ export interface Animal {
 	speciesUuid: string
 	breedUuid: string
 	animalId: string
+	/** Of the yellow SENASA tag: whole (15 digits) or its last nine. Never used again. */
+	officialId?: string | null
 	gender: Gender
 	color: string
 	weight: number
@@ -80,6 +85,8 @@ export interface Animal {
 	purchaseDate?: string | null
 	soldDate?: string | null
 	deathDate?: string | null
+	/** Stolen or strayed. */
+	lostDate?: string | null
 	/** Parents from this farm; its calves are the animals that point at it. */
 	motherUuid?: string | null
 	fatherUuid?: string | null
@@ -129,6 +136,9 @@ export interface HealthRecord {
 	days?: number | null
 	withdrawalDays?: number | null
 	withdrawalEndDate?: string | null
+	/** The same for the meat. */
+	meatWithdrawalDays?: number | null
+	meatWithdrawalEndDate?: string | null
 	batchNumber?: string | null
 	manufacturer?: string | null
 }

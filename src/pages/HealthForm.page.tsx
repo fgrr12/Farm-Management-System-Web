@@ -44,6 +44,7 @@ const schema = z
 		timesPerDay: text(),
 		days: decimal(365),
 		withdrawalDays: decimal(365),
+		meatWithdrawalDays: decimal(365),
 		weight: decimal(10_000),
 		temperature: decimal(115),
 		notes: text(500),
@@ -97,6 +98,7 @@ const Form = ({ animal, record }: { animal: AnimalDetails; record?: HealthRecord
 			timesPerDay: record?.days ? String(record.timesPerDay ?? 1) : '',
 			days: toInput(record?.days),
 			withdrawalDays: toInput(record?.withdrawalDays),
+			meatWithdrawalDays: toInput(record?.meatWithdrawalDays),
 			weight: toInput(record?.weight),
 			temperature: toInput(record?.temperature),
 			notes: record?.notes ?? '',
@@ -295,6 +297,16 @@ const Form = ({ animal, record }: { animal: AnimalDetails; record?: HealthRecord
 								{...register('withdrawalDays')}
 							/>
 						)}
+						{givesProduct && (
+							<NumberField
+								label={t('health.meatWithdrawal')}
+								hint={t('health.meatWithdrawalHint')}
+								unit={t('health.daysUnit')}
+								optional
+								error={errors.meatWithdrawalDays?.message}
+								{...register('meatWithdrawalDays')}
+							/>
+						)}
 						<TextField
 							type="date"
 							max={today()}
@@ -340,6 +352,11 @@ const Form = ({ animal, record }: { animal: AnimalDetails; record?: HealthRecord
 						{record?.withdrawalEndDate && record.withdrawalEndDate >= today() && (
 							<p className="font-bold text-bad">
 								{t('today.noMilkUntil', { date: friendlyDate(record.withdrawalEndDate) })}
+							</p>
+						)}
+						{record?.meatWithdrawalEndDate && record.meatWithdrawalEndDate >= today() && (
+							<p className="font-bold text-bad">
+								{t('animal.noMeatUntil', { date: friendlyDate(record.meatWithdrawalEndDate) })}
 							</p>
 						)}
 						{record && (

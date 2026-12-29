@@ -41,7 +41,9 @@
 		"unexpected": "That did not work. Try again.",
 		"photo": "That photo could not be opened. Try another one.",
 		"repeatedNumber": "There is already an animal with that number",
-		"breedNeedsSignal": "Adding a new breed needs signal"
+		"breedNeedsSignal": "Adding a new breed needs signal",
+		"officialId": "It is 15 digits starting with 188, or the last 9",
+		"repeatedOfficialId": "Another animal already has that official tag, maybe one that is no longer on the farm"
 	},
 	"offline": {
 		"bar": "No signal. You can keep writing things down.",
@@ -114,7 +116,9 @@
 		"unknown": "Not checked",
 		"sold": "Sold",
 		"sold_male": "Sold",
-		"dead": "Died"
+		"dead": "Died",
+		"lost": "Missing",
+		"lost_male": "Missing"
 	},
 	"session": {
 		"morning": "Morning",
@@ -285,7 +289,8 @@
 			"color": "Colour",
 			"origin": "Where it came from",
 			"weight": "Weight",
-			"photo": "Photo"
+			"photo": "Photo",
+			"officialId": "Official tag (SENASA)"
 		},
 		"seeAllMilk": "See every milking",
 		"expects": {
@@ -295,7 +300,15 @@
 		},
 		"wasExpected": "Was expected {{date}}",
 		"bornHere": "Born on the farm",
-		"calfOf": "Calf of {{number}}"
+		"calfOf": "Calf of {{number}}",
+		"officialIdHint": "The 15 digits of the yellow tag, or only the last 9",
+		"noMeatUntil": "Do not send to slaughter. Last day: {{date}}",
+		"tagDamaged": "Lost or damaged its official tag",
+		"tagQuestion": "Did it lose or damage its official tag?",
+		"tagMessage": "SENASA has to be told. A task is added for {{date}}.",
+		"tagAccept": "Add the task",
+		"tagTask": "Tell SENASA that animal {{number}} lost or damaged its tag",
+		"tagTaskMore": "Only someone authorized by SENASA can replace it. Official number: {{officialId}}"
 	},
 	"leave": {
 		"title": "No longer on the farm",
@@ -309,7 +322,13 @@
 		"deleteQuestion": "Delete animal {{number}}?",
 		"deleteMessage": "Its whole history is deleted and cannot be recovered.",
 		"deleteAccept": "Delete animal",
-		"deleted": "Animal deleted"
+		"deleted": "Animal deleted",
+		"lost": "It strayed or was stolen",
+		"medicineQuestion": "It still has medicine in it. Go on?",
+		"medicine": "It was given medicine recently. It cannot go to slaughter until this day is over: {{date}}. If it is sold to another farm, tell the buyer.",
+		"medicineAccept": "Yes, it was sold",
+		"guide": "Before it leaves the farm, get the movement permit in Trazar-Agro.",
+		"report": "It has to be reported in Trazar-Agro within 5 days. The app adds the task."
 	},
 	"sick": {
 		"title": "Sick animal",
@@ -358,7 +377,9 @@
 		"addCalfQuestion": "Add the calf?",
 		"addCalfMessage": "It is written down as a calf of {{number}}.",
 		"addCalf": "Add the calf",
-		"noCalf": "Not now"
+		"noCalf": "Not now",
+		"meatWithdrawal": "Days without sending to slaughter",
+		"meatWithdrawalHint": "The label says it, under “meat”. The app warns you if you sell it before."
 	},
 	"round": {
 		"title": "Vaccinate several",
@@ -522,7 +543,9 @@
 		"removeOne": "Take off {{number}}",
 		"tapToRemove": "Touch a number to take it off.",
 		"blocked": "Take off what is in red to be able to save.",
-		"calfOf": "calf of {{parent}}"
+		"calfOf": "calf of {{parent}}",
+		"noMeatSale_one": "1 day without sending to slaughter",
+		"noMeatSale_other": "{{count}} days without sending to slaughter"
 	},
 	"species": {
 		"name": "Name",
@@ -580,7 +603,11 @@
 			"Kg": "Kilos",
 			"P": "Pounds"
 		},
-		"unitsFixed": "There are already notes in these units, so they cannot be changed."
+		"unitsFixed": "There are already notes in these units, so they cannot be changed.",
+		"senasaCode": "Code of the farm at SENASA",
+		"senasaCodeHint": "They ask for it to buy tags and get movement permits",
+		"cvo": "CVO number",
+		"cvoHint": "It is the SENASA permit to keep animals"
 	},
 	"farms": {
 		"help": "Choose the one you want to see",
