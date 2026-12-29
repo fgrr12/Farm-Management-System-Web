@@ -1,62 +1,40 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import unocss from 'unocss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
-	root: './',
-	publicDir: './public',
-	resolve: {
-		alias: {
-			'@': `${import.meta.dirname}/src`,
-			daisyui: `${import.meta.dirname}/node_modules/daisyui/index.js`,
-		},
-	},
+	resolve: { alias: { '@': `${import.meta.dirname}/src` } },
 	test: {
 		environment: 'jsdom',
 		setupFiles: ['./src/tests/setup.ts'],
-		include: ['src/**/*.{test,spec}.{ts,tsx}'],
+		include: ['src/**/*.test.{ts,tsx}'],
 	},
 	plugins: [
-		unocss(),
 		tailwindcss(),
 		react(),
 		VitePWA({
-			registerType: 'autoUpdate',
+			// The app asks before updating (see Messages.tsx).
+			registerType: 'prompt',
 			strategies: 'injectManifest',
 			srcDir: 'src',
 			filename: 'sw.ts',
 			includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png'],
 			manifest: {
-				name: 'Cattle - Farm Management',
+				name: 'Cattle',
 				short_name: 'Cattle',
-				description: 'Complete farm management application for livestock operations',
-				theme_color: '#10b981',
-				background_color: '#ffffff',
+				description: 'El cuaderno de la finca: animales, ordeño, salud y tareas.',
+				lang: 'es',
+				theme_color: '#ffcc14',
+				background_color: '#15171a',
 				display: 'standalone',
-				orientation: 'portrait',
 				scope: '/',
 				start_url: '/',
 				categories: ['productivity', 'business'],
-				lang: 'en',
 				icons: [
-					{
-						src: 'pwa-64x64.png',
-						sizes: '64x64',
-						type: 'image/png',
-					},
-					{
-						src: 'pwa-192x192.png',
-						sizes: '192x192',
-						type: 'image/png',
-					},
-					{
-						src: 'pwa-512x512.png',
-						sizes: '512x512',
-						type: 'image/png',
-						purpose: 'any',
-					},
+					{ src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
+					{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+					{ src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
 					{
 						src: 'maskable-icon-512x512.png',
 						sizes: '512x512',
@@ -65,66 +43,18 @@ export default defineConfig({
 					},
 				],
 			},
-			injectManifest: {
-				globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
-			},
-			devOptions: {
-				enabled: true,
-				type: 'classic',
-			},
+			injectManifest: { globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'] },
 		}),
 	],
 	build: {
-		target: 'esnext',
 		rolldownOptions: {
-			checks: {
-				pluginTimings: false,
-			},
 			output: {
+				// Libraries change less often than the app: kept apart, an update downloads little.
 				manualChunks: (id) => {
-					// React ecosystem
-					if (id.includes('react') || id.includes('react-dom')) {
-						return 'react-vendor'
-					}
-					// Firebase
-					if (id.includes('firebase')) {
-						return 'firebase-vendor'
-					}
-					// GSAP animations
-					if (id.includes('gsap')) {
-						return 'gsap-vendor'
-					}
-					// i18n
-					if (id.includes('i18next') || id.includes('react-i18next')) {
-						return 'i18n-vendor'
-					}
-					// UI libraries
-					if (id.includes('floating-ui') || id.includes('pragmatic-drag-and-drop')) {
-						return 'ui-vendor'
-					}
-					// Date libraries
-					if (id.includes('dayjs') || id.includes('react-day-picker')) {
-						return 'date-vendor'
-					}
-					// Router
-					if (id.includes('react-router')) {
-						return 'router-vendor'
-					}
-					// State management
-					if (id.includes('zustand')) {
-						return 'state-vendor'
-					}
-					// Node modules general
-					if (id.includes('node_modules')) {
-						return 'vendor'
-					}
+					if (/node_modules\/(@firebase|firebase)\//.test(id)) return 'firebase'
+					if (id.includes('node_modules')) return 'vendor'
 				},
-				chunkFileNames: 'assets/[name]-[hash].js',
-				entryFileNames: 'assets/[name]-[hash].js',
-				assetFileNames: 'assets/[name]-[hash].[ext]',
 			},
 		},
-		chunkSizeWarningLimit: 1000,
-		sourcemap: false,
 	},
 })

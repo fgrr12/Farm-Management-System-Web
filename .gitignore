@@ -68,7 +68,7 @@ jspm_packages/
 # Yarn Integrity file
 .yarn-integrity
 
-# Lock files (keep only pnpm-lock.yaml)
+# Lock files (keep only bun.lock)
 package-lock.json
 yarn.lock
 

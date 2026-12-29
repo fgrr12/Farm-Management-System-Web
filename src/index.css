@@ -1,373 +1,255 @@
 @import "tailwindcss";
-@plugin "daisyui";
-@variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@import "@fontsource-variable/sofia-sans";
+@import "@fontsource-variable/sofia-sans-extra-condensed";
+@plugin "@iconify/tailwind4";
 
-/* Theme transitions — scoped to avoid global performance issues */
-html {
-	transition:
-		background-color 0.3s ease,
-		color 0.3s ease;
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+	--font-sans: "Sofia Sans Variable", system-ui, sans-serif;
+	--font-number: "Sofia Sans Extra Condensed Variable", "Arial Narrow", sans-serif;
+
+	/* Ear-tag yellow and its ink never change with the theme: a tag is a tag. */
+	--color-tag: #ffcc14;
+	--color-tag-ink: #15171a;
+
+	--color-ground: var(--ground);
+	--color-ink: var(--ink);
+	--color-muted: var(--muted);
+	--color-line: var(--line);
+	--color-panel: var(--panel);
+	--color-edge: var(--edge);
+	--color-bad: var(--bad);
+	--color-ok: var(--ok);
+	--color-primary: var(--primary);
+	--color-on-primary: var(--on-primary);
+	--color-header: var(--header);
+	--color-on-header: var(--on-header);
+	--color-bar: var(--bar);
+	--color-on-bar: #ffffff;
+	--color-on-bar-muted: #b9bfc4;
+
+	--radius-control: 12px;
 }
 
-@layer utilities {
-	/* ── Reusable entrance animations ── */
-	@keyframes fade-in-up {
-		from {
-			opacity: 0;
-			transform: translateY(12px);
-		}
-		to {
-			opacity: 1;
-			transform: translateY(0);
-		}
+:root {
+	--ground: #ffffff;
+	--ink: #15171a;
+	--muted: #4d545b;
+	--line: #dfe2e4;
+	--panel: #f1f2f3;
+	--edge: #15171a;
+	--bad: #b3140f;
+	--ok: #146c36;
+	--primary: #15171a;
+	--on-primary: #ffcc14;
+	--header: #ffcc14;
+	--on-header: #15171a;
+	--bar: #15171a;
+	color-scheme: light;
+}
+
+/* For the 4 am milking: a yellow header in a dark barn is a torch in the face. */
+:root[data-theme="dark"] {
+	--ground: #15171a;
+	--ink: #f6f7f8;
+	--muted: #b4bac0;
+	--line: #353a40;
+	--panel: #23272b;
+	--edge: #d5d9dc;
+	--bad: #ff9d93;
+	--ok: #83d69f;
+	--primary: #ffcc14;
+	--on-primary: #15171a;
+	--header: #0b0c0e;
+	--on-header: #ffcc14;
+	--bar: #0b0c0e;
+	color-scheme: dark;
+}
+
+@layer base {
+	html {
+		font-size: 106.25%;
+		-webkit-text-size-adjust: 100%;
+		-webkit-tap-highlight-color: transparent;
+		accent-color: var(--primary);
 	}
 
-	@keyframes fade-in-left {
-		from {
-			opacity: 0;
-			transform: translateX(-20px);
-		}
-		to {
-			opacity: 1;
-			transform: translateX(0);
-		}
+	body {
+		background: var(--ground);
+		color: var(--ink);
+		font-family: var(--font-sans);
+		line-height: 1.35;
+		caret-color: var(--ink);
 	}
 
-	@keyframes scale-in {
-		from {
-			opacity: 0;
-			transform: scale(0.95);
-		}
-		to {
-			opacity: 1;
-			transform: scale(1);
-		}
+	h1,
+	h2,
+	h3 {
+		text-wrap: balance;
 	}
 
-	@keyframes scale-bounce-in {
-		0% {
-			opacity: 0;
-			transform: scale(0);
-		}
-		70% {
-			transform: scale(1.1);
-		}
-		100% {
-			opacity: 1;
-			transform: scale(1);
-		}
+	button,
+	summary,
+	label:has(input[type="checkbox"], input[type="radio"]) {
+		cursor: pointer;
 	}
 
-	@keyframes slide-down {
-		from {
-			opacity: 0;
-			transform: translateY(-8px) scale(0.96);
-		}
-		to {
-			opacity: 1;
-			transform: translateY(0) scale(1);
-		}
+	button:disabled {
+		cursor: not-allowed;
 	}
 
-	@keyframes slide-right-in {
-		from {
-			opacity: 0;
-			transform: translateX(200px) scale(0.95);
-		}
-		to {
-			opacity: 1;
-			transform: translateX(0) scale(1);
-		}
+	::selection {
+		background: #ffcc14;
+		color: #15171a;
 	}
 
-	@keyframes slide-right-out {
-		from {
-			opacity: 1;
-			transform: translateX(0) scale(1);
-		}
-		to {
-			opacity: 0;
-			transform: translateX(200px) scale(0.95);
-		}
+	:focus-visible {
+		outline: 3px solid var(--edge);
+		outline-offset: 2px;
 	}
 
-	@keyframes progress-shrink {
-		from {
-			width: 100%;
-		}
-		to {
-			width: 0%;
-		}
+	.on-bar :focus-visible {
+		outline-color: #ffcc14;
 	}
 
-	@keyframes spin-in {
-		from {
-			opacity: 0;
-			transform: scale(0) rotate(-180deg);
-		}
-		to {
-			opacity: 1;
-			transform: scale(1) rotate(0deg);
-		}
+	dialog::backdrop {
+		background: rgb(11 12 14 / 0.6);
 	}
 
-	@keyframes modal-backdrop-in {
-		from {
-			opacity: 0;
-			backdrop-filter: blur(0px);
-		}
-		to {
-			opacity: 1;
-			backdrop-filter: blur(4px);
-		}
+	/* The browser's own calendar button: as big as a thumb. */
+	input::-webkit-calendar-picker-indicator {
+		width: 26px;
+		height: 26px;
+		cursor: pointer;
 	}
 
-	@keyframes modal-content-in {
-		from {
-			opacity: 0;
-			transform: scale(0.92) translateY(20px);
-		}
-		to {
-			opacity: 1;
-			transform: scale(1) translateY(0);
-		}
+	input::-webkit-date-and-time-value {
+		text-align: left;
 	}
+}
 
-	@keyframes modal-backdrop-out {
-		from {
-			opacity: 1;
-			backdrop-filter: blur(4px);
-		}
-		to {
-			opacity: 0;
-			backdrop-filter: blur(0px);
-		}
-	}
-
-	@keyframes modal-content-out {
-		from {
-			opacity: 1;
-			transform: scale(1) translateY(0);
-		}
-		to {
-			opacity: 0;
-			transform: scale(0.92) translateY(-16px);
-		}
-	}
-
-	@keyframes orbit {
-		from {
-			transform: rotate(0deg) translateX(100px);
-		}
-		to {
-			transform: rotate(360deg) translateX(100px);
-		}
-	}
-
-	@keyframes bg-fade {
-		0% {
-			opacity: 1;
-		}
-		100% {
-			opacity: 0.9;
-		}
-	}
-
-	@keyframes dot-pulse {
-		0% {
-			transform: scale(1);
-		}
-		100% {
-			transform: scale(1.2);
-		}
-	}
-
-	@keyframes slide-left {
-		0% {
-			transform: translateX(2rem);
-		}
-		100% {
-			transform: translateX(-4rem);
-		}
-	}
-
-	@keyframes bar-grow {
-		from {
-			width: 0%;
-		}
-	}
-
-	/* ── Animation utility classes ── */
-	.animate-fade-in-up {
-		animation: fade-in-up 0.4s ease-out both;
-	}
-
-	.animate-fade-in-left {
-		animation: fade-in-left 0.4s ease-out both;
-	}
-
-	.animate-scale-in {
-		animation: scale-in 0.4s ease-out both;
-	}
-
-	.animate-scale-bounce-in {
-		animation: scale-bounce-in 0.5s ease-out both;
-	}
-
-	.animate-slide-down {
-		animation: slide-down 0.2s ease-out both;
-	}
-
-	.animate-slide-right-in {
-		animation: slide-right-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-	}
-
-	.animate-slide-right-out {
-		animation: slide-right-out 0.3s ease-in both;
-	}
-
-	.animate-modal-backdrop-in {
-		animation: modal-backdrop-in 0.35s ease-out both;
-	}
-
-	.animate-modal-backdrop-out {
-		animation: modal-backdrop-out 0.3s ease-in both;
-	}
-
-	.animate-modal-content-in {
-		animation: modal-content-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-	}
-
-	.animate-modal-content-out {
-		animation: modal-content-out 0.3s ease-in both;
-	}
-
-	.animate-spin-in {
-		animation: spin-in 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-	}
-
-	.animate-bg-fade {
-		animation: bg-fade 2s ease-in-out infinite alternate;
-	}
-
-	.animate-dot-pulse {
-		animation: dot-pulse 1s ease-in-out infinite alternate;
-	}
-
-	.animate-slide-left {
-		animation: slide-left 1s ease-in-out infinite alternate;
-	}
-
-	.animate-bar-grow {
-		animation: bar-grow 1s ease-out both;
-	}
-
-	/* ── Stagger delay utilities ── */
-	.delay-0 {
-		animation-delay: 0s;
-	}
-	.delay-75 {
-		animation-delay: 75ms;
-	}
-	.delay-100 {
-		animation-delay: 0.1s;
-	}
-	.delay-150 {
-		animation-delay: 150ms;
-	}
-	.delay-200 {
-		animation-delay: 0.2s;
-	}
-	.delay-300 {
-		animation-delay: 0.3s;
-	}
-	.delay-400 {
-		animation-delay: 0.4s;
-	}
-	.delay-500 {
-		animation-delay: 0.5s;
-	}
-	.delay-600 {
-		animation-delay: 0.6s;
-	}
-	.delay-700 {
-		animation-delay: 0.7s;
-	}
-	.delay-800 {
-		animation-delay: 0.8s;
-	}
-
-	/* ── Scrollbar ── */
-	.scrollbar-hidden::-webkit-scrollbar {
-		display: none;
-	}
-	.scrollbar-hidden {
-		-ms-overflow-style: none;
-		scrollbar-width: none;
-	}
-
-	/* ── 3D Flip Card Utilities ── */
-	.perspective-1000 {
-		perspective: 1000px;
-	}
-
-	.transform-style-3d {
-		transform-style: preserve-3d;
-		-webkit-transform-style: preserve-3d;
-	}
-
-	.backface-hidden {
-		backface-visibility: hidden;
-		-webkit-backface-visibility: hidden;
-		/* Forces the face onto its own compositing layer. Without it, a descendant
-		   with filter/opacity (the blur decorations) flattens the 3D context in
-		   mobile Safari and both faces render on top of each other. */
-		transform: translateZ(0);
-		-webkit-transform: translateZ(0);
-	}
-
-	.rotate-y-180 {
-		transform: rotateY(180deg);
-		-webkit-transform: rotateY(180deg);
-	}
-
-	/* Back face of a flip card: pre-rotated so it faces away until the card flips. */
-	.backface-back {
-		transform: rotateY(180deg) translateZ(0);
-		-webkit-transform: rotateY(180deg) translateZ(0);
-	}
-
-	/* ── Loading orbit ── */
-	.orbit-container {
+@layer components {
+	/* The signature: an animal is its ear tag. --s is the size, --k how big the number fits. */
+	.ear-tag {
+		--s: 58px;
+		--k: 0.586;
 		position: relative;
+		display: flex;
+		flex: none;
+		align-items: flex-end;
+		justify-content: center;
+		width: var(--s);
+		height: var(--s);
+		padding: 0 calc(var(--s) * 0.05) calc(var(--s) * 0.085);
+		border-radius: calc(var(--s) * 0.155) calc(var(--s) * 0.155) calc(var(--s) * 0.24)
+			calc(var(--s) * 0.24);
+		background: #ffcc14;
+		color: #15171a;
+		clip-path: polygon(
+			26% 0,
+			74% 0,
+			80% 20%,
+			100% 26%,
+			100% 100%,
+			0 100%,
+			0 26%,
+			20% 20%
+		);
+		font: 900 calc(var(--s) * var(--k)) / 1 var(--font-number);
+		font-variant-numeric: lining-nums;
+		white-space: nowrap;
+	}
+
+	.ear-tag::before {
+		content: "";
+		position: absolute;
+		top: calc(var(--s) * 0.086);
+		width: calc(var(--s) * 0.155);
+		height: calc(var(--s) * 0.155);
+		border-radius: 50%;
+		background: #ffffff;
+		box-shadow: inset 0 0 0 calc(var(--s) * 0.026) #15171a;
+	}
+
+	.ear-tag[data-gone] {
+		background: #c9cdd0;
+	}
+
+	.big-number {
+		font-family: var(--font-number);
+		font-weight: 900;
+		font-variant-numeric: lining-nums tabular-nums;
+		line-height: 1;
+	}
+
+	/* Everything you type in. */
+	.control {
+		width: 100%;
+		min-width: 0;
+		min-height: 54px;
+		padding: 0 14px;
+		border: 2.5px solid var(--edge);
+		border-radius: 12px;
+		background: var(--ground);
+		color: var(--ink);
+		font-size: 1.0625rem;
+		font-weight: 600;
+	}
+
+	.control::placeholder {
+		color: var(--muted);
+		font-weight: 500;
+		opacity: 1;
+	}
+
+	.control:focus,
+	.control:focus-within {
+		outline: 3px solid #ffcc14;
+		outline-offset: 0;
+		box-shadow: inset 0 0 0 1px var(--edge);
+	}
+
+	.control[aria-invalid="true"] {
+		border-color: var(--bad);
+	}
+
+	.rows > * {
+		border-bottom: 1px solid var(--line);
+	}
+
+	/* Long herds: rows off screen cost nothing. */
+	.rows-long > * {
+		content-visibility: auto;
+		contain-intrinsic-size: auto 75px;
 	}
 }
 
-/* ── Respect reduced motion preference ── */
-@media (prefers-reduced-motion: reduce) {
-	*,
-	*::before,
-	*::after {
-		animation-duration: 0.01ms !important;
-		animation-iteration-count: 1 !important;
-		transition-duration: 0.01ms !important;
+@keyframes rise {
+	from {
+		transform: translateY(16px);
+		opacity: 0;
 	}
 }
 
-dialog::backdrop {
-	animation: bg-fade 2s ease-in-out infinite alternate;
+@keyframes pulse-line {
+	50% {
+		opacity: 0.45;
+	}
 }
 
-span::first-letter,
-label::first-letter,
-p::first-letter,
-h1::first-letter,
-h2::first-letter,
-h3::first-letter,
-h4::first-letter,
-h5::first-letter,
-h6::first-letter,
-th::first-letter,
-td::first-letter {
-	text-transform: uppercase;
+@media (prefers-reduced-motion: no-preference) {
+	.rise {
+		animation: rise 220ms cubic-bezier(0.16, 1, 0.3, 1);
+	}
+
+	.waiting {
+		animation: pulse-line 1.4s ease-in-out infinite;
+	}
+}
+
+@media print {
+	.no-print {
+		display: none !important;
+	}
 }

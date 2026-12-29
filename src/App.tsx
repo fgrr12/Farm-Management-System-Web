@@ -1,355 +1,162 @@
-import { onAuthStateChanged } from 'firebase/auth'
-import { lazy, Suspense, useCallback, useEffect } from 'react'
+import { type ComponentType, lazy, type ReactNode, Suspense, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
-import { AppRoutes } from '@/config/constants/routes'
-import { auth } from '@/config/firebaseConfig'
+import { AppRoutes } from '@/config/routes'
 
-import { useAppStore } from '@/store/useAppStore'
-import { useFarmStore } from '@/store/useFarmStore'
-import { useUserStore } from '@/store/useUserStore'
+import { useIsOwner, useSession } from '@/store/useSession'
 
-import { PrivateRoute } from '@/utils/PrivateRoute'
-import { initializeSEO } from '@/utils/seo'
+import { removeOldPushWorker } from '@/api/notices'
 
-import { UserService } from '@/services/user'
+import { EarTag } from '@/components/EarTag'
+import { Messages } from '@/components/Messages'
+import { Page } from '@/components/Page'
+import { Shell } from '@/components/Shell'
+import { ButtonLink, Empty } from '@/components/ui'
 
-import { VoiceCommandButton } from '@/components/business/Voice/VoiceCommandButton'
-import { VoiceCommandModal } from '@/components/business/Voice/VoiceCommandModal'
-import { DevelopmentBanner } from '@/components/layout/DevelopmentBanner'
-import { Loading } from '@/components/layout/Loading'
-import { Modal } from '@/components/layout/Modal'
-import { Navbar } from '@/components/layout/Navbar'
-import { OfflineIndicator } from '@/components/layout/OfflineIndicator'
-import { SEO } from '@/components/layout/SEO'
-import { Sidebar } from '@/components/layout/Sidebar'
-import { ToastManager } from '@/components/layout/ToastManager'
-import { FCMTokenManager } from '@/components/notifications/FCMTokenManager'
-import { NotificationManager } from '@/components/notifications/NotificationManager'
-import { NotificationToast } from '@/components/notifications/NotificationToast'
-import { PWAInstallPrompt } from '@/components/pwa/PWAInstallPrompt.component'
-import { PWAUpdatePrompt } from '@/components/pwa/PWAUpdatePrompt.component'
+import TodayPage from '@/pages/Today.page'
 
-import { useTheme } from '@/hooks/system/useTheme'
+const page = (load: () => Promise<{ default: ComponentType }>) => ({ load, Page: lazy(load) })
 
-import { usePreloadRoutes } from './hooks/ui/usePreloadRoutes'
+/** Everything a signed-in person can open. `owner` screens are for owners and admins. */
+const SCREENS: {
+	path: string
+	owner?: boolean
+	load: () => Promise<{ default: ComponentType }>
+	Page: ComponentType
+}[] = [
+	{ path: AppRoutes.MILKING, ...page(() => import('@/pages/Milking.page')) },
+	{ path: AppRoutes.MILK, ...page(() => import('@/pages/Milk.page')) },
+	{ path: AppRoutes.SICK, ...page(() => import('@/pages/Sick.page')) },
+	{ path: AppRoutes.HEALTH_ROUND, ...page(() => import('@/pages/HealthRound.page')) },
+	{ path: AppRoutes.NOTIFICATIONS, ...page(() => import('@/pages/Notices.page')) },
+	{ path: AppRoutes.MORE, ...page(() => import('@/pages/More.page')) },
+	{ path: AppRoutes.ANIMALS, ...page(() => import('@/pages/Animals.page')) },
+	{ path: AppRoutes.ANIMAL, ...page(() => import('@/pages/Animal.page')) },
+	{ path: AppRoutes.ADD_ANIMAL, ...page(() => import('@/pages/AnimalForm.page')) },
+	{ path: AppRoutes.EDIT_ANIMAL, ...page(() => import('@/pages/AnimalForm.page')) },
+	{ path: AppRoutes.LEAVE_FARM, ...page(() => import('@/pages/LeaveFarm.page')) },
+	{ path: AppRoutes.ADD_HEALTH_RECORD, ...page(() => import('@/pages/HealthForm.page')) },
+	{ path: AppRoutes.EDIT_HEALTH_RECORD, ...page(() => import('@/pages/HealthForm.page')) },
+	{ path: AppRoutes.EDIT_MILK_RECORD, ...page(() => import('@/pages/MilkRecord.page')) },
+	{ path: AppRoutes.FAMILY, ...page(() => import('@/pages/Family.page')) },
+	{ path: AppRoutes.TASKS, ...page(() => import('@/pages/Tasks.page')) },
+	{ path: AppRoutes.ADD_TASK, ...page(() => import('@/pages/TaskForm.page')) },
+	{ path: AppRoutes.EDIT_TASK, ...page(() => import('@/pages/TaskForm.page')) },
+	{ path: AppRoutes.CALENDAR, ...page(() => import('@/pages/Calendar.page')) },
+	{ path: AppRoutes.ADD_EVENT, ...page(() => import('@/pages/EventForm.page')) },
+	{ path: AppRoutes.EDIT_EVENT, ...page(() => import('@/pages/EventForm.page')) },
+	{ path: AppRoutes.SPECIES, ...page(() => import('@/pages/Species.page')) },
+	{ path: AppRoutes.ACCOUNT, ...page(() => import('@/pages/Account.page')) },
+	{ path: AppRoutes.EMPLOYEES, owner: true, ...page(() => import('@/pages/Employees.page')) },
+	{ path: AppRoutes.ADD_EMPLOYEE, owner: true, ...page(() => import('@/pages/EmployeeForm.page')) },
+	{
+		path: AppRoutes.EDIT_EMPLOYEE,
+		owner: true,
+		...page(() => import('@/pages/EmployeeForm.page')),
+	},
+	{ path: AppRoutes.FARM, owner: true, ...page(() => import('@/pages/Farm.page')) },
+	{ path: AppRoutes.TAX_DETAILS, owner: true, ...page(() => import('@/pages/TaxDetails.page')) },
+	{ path: AppRoutes.FARMS, owner: true, ...page(() => import('@/pages/Farms.page')) },
+]
+const LoginPage = lazy(() => import('@/pages/Login.page'))
+const PublicAnimalPage = lazy(() => import('@/pages/PublicAnimal.page'))
 
-// Core pages (loaded immediately)
-const Animals = lazy(() => import('@/pages/Animals/Animals.page'))
-const LoginForm = lazy(() => import('@/pages/LoginForm/LoginForm.page'))
+const Opening = () => {
+	const { t } = useTranslation()
+	return (
+		<div role="status" className="grid min-h-dvh place-items-center bg-bar">
+			<EarTag number="" size={110} className="waiting" />
+			<span className="sr-only">{t('actions.loading')}</span>
+		</div>
+	)
+}
 
-// Secondary pages (preloaded on user interaction)
-const Animal = lazy(() =>
-	import('@/pages/Animal/Animal.page').then((module) => {
-		import('@/pages/AnimalForm/AnimalForm.page')
-		import('@/pages/HealthRecordForm/HealthRecordForm.page')
-		import('@/pages/ProductionRecordForm/ProductionRecordForm.page')
-		return module
-	})
-)
+const Notice = ({ text }: { text: 'app.notAllowed' | 'app.notFound' }) => {
+	const { t } = useTranslation()
+	return (
+		<Page title={t('app.name')}>
+			<Empty icon="icon-[ph--signpost-bold]" title={t(text)}>
+				<ButtonLink to={AppRoutes.TODAY}>{t('app.goHome')}</ButtonLink>
+			</Empty>
+		</Page>
+	)
+}
 
-const AnimalForm = lazy(() => import('@/pages/AnimalForm/AnimalForm.page'))
-const TaxDetails = lazy(() => import('@/pages/TaxDetails/TaxDetails.page'))
-const EmployeeForm = lazy(() => import('@/pages/EmployeeForm/EmployeeForm.page'))
-const Employees = lazy(() =>
-	import('@/pages/Employees/Employees.page').then((module) => {
-		import('@/pages/EmployeeForm/EmployeeForm.page')
-		return module
-	})
-)
-const HealthRecordForm = lazy(() => import('@/pages/HealthRecordForm/HealthRecordForm.page'))
-const MyAccount = lazy(() => import('@/pages/MyAccount/MyAccount.page'))
-const MySpecies = lazy(() => import('@/pages/MySpecies/MySpecies.page'))
-const ProductionRecordForm = lazy(
-	() => import('@/pages/ProductionRecordForm/ProductionRecordForm.page')
-)
-const RelatedAnimalsForm = lazy(() => import('@/pages/RelatedAnimalsForm/RelatedAnimalsForm.page'))
-const TaskForm = lazy(() => import('@/pages/TaskForm/TaskForm.page'))
-const Tasks = lazy(() =>
-	import('@/pages/Tasks/Tasks.page').then((module) => {
-		import('@/pages/TaskForm/TaskForm.page')
-		return module
-	})
-)
-const Dashboard = lazy(() => import('@/pages/Dashboard/Dashboard.page'))
-const Calendar = lazy(() => import('@/pages/Calendar/Calendar.page'))
-const Voice = lazy(() => import('@/pages/Voice/Voice.page'))
+const OwnerOnly = ({ children }: { children: ReactNode }) =>
+	useIsOwner() ? children : <Notice text="app.notAllowed" />
+
+const SignedIn = () => {
+	const { pathname } = useLocation()
+	const { user, farmUuid } = useSession()
+
+	useEffect(() => {
+		removeOldPushWorker().catch(console.warn)
+		// With the screens already on the phone, losing signal later does not close any door.
+		const timer = setTimeout(() => {
+			for (const { load } of SCREENS) load().catch(() => {})
+		}, 3000)
+		return () => clearTimeout(timer)
+	}, [])
+
+	// The admin has no farm of their own: first choose which one to look at.
+	if (user?.role === 'admin' && !farmUuid && pathname !== AppRoutes.FARMS) {
+		return <Navigate to={AppRoutes.FARMS} replace />
+	}
+	return <Shell />
+}
 
 export const App = () => {
-	const { user, setUser, authLoading, setAuthLoading } = useUserStore()
-	const { setFarm, farm } = useFarmStore()
-	const {
-		loading: appLoading,
-		defaultModalData: modalData,
-		isVoiceModalOpen,
-		setVoiceModalOpen,
-	} = useAppStore()
-	const { i18n } = useTranslation()
+	const { user, ready } = useSession()
 	const location = useLocation()
-	// navigator.language is 'en-US' / 'en-GB', never a bare 'en'.
-	const browserLanguage = navigator.language.toLowerCase().startsWith('en') ? 'eng' : 'spa'
 
-	// Initialize theme system
-	useTheme()
-
-	usePreloadRoutes()
-
-	const openVoiceModal = useCallback(() => setVoiceModalOpen(true), [setVoiceModalOpen])
-	const closeVoiceModal = useCallback(() => setVoiceModalOpen(false), [setVoiceModalOpen])
-
-	//biome-ignore lint: use only once
-	useEffect(() => {
-		setAuthLoading(true)
-		const unsubscribe = onAuthStateChanged(auth, async (authUser) => {
-			if (!authUser) {
-				setUser(null)
-				setFarm(null)
-				setAuthLoading(false)
-				return
-			}
-
-			try {
-				const user = await UserService.getUser(authUser.uid)
-				setUser(user)
-
-				if (user.role !== 'admin') {
-					await useFarmStore.getState().loadFarmData(user.farmUuid, user.role)
-				}
-			} catch (error) {
-				// Leaving authLoading on would freeze the app behind the spinner forever.
-				console.error('Error loading session:', error)
-				setUser(null)
-				setFarm(null)
-			} finally {
-				setAuthLoading(false)
-			}
-		})
-
-		return () => unsubscribe()
-	}, [])
-
-	useEffect(() => {
-		i18n.changeLanguage(user?.language || browserLanguage)
-	}, [user, i18n, browserLanguage])
-
-	useEffect(() => {
-		initializeSEO()
-	}, [])
+	if (!ready) return <Opening />
 
 	return (
-		<div className="flex flex-col w-full h-screen">
-			<SEO />
-			<DevelopmentBanner />
-			{location.pathname !== AppRoutes.LOGIN && <Navbar />}
-			<div className="flex flex-row w-full h-full overflow-hidden">
-				{location.pathname !== AppRoutes.LOGIN && <Sidebar />}
-				<main className="w-full h-full overflow-auto relative">
-					<Suspense
-						fallback={
-							<div className="flex items-center justify-center h-full">
-								<div className="loading loading-spinner loading-lg" />
-							</div>
-						}
-					>
-						<Routes>
-							<Route path="/" element={<Navigate to={AppRoutes.DASHBOARD} />} key="home" />
-
-							<Route path={AppRoutes.LOGIN} element={<LoginForm />} />
-							<Route
-								path={AppRoutes.CHANGE_PASSWORD}
-								element={
-									<PrivateRoute>
-										<Animals />
-									</PrivateRoute>
-								}
-							/>
-
-							<Route
-								path={AppRoutes.DASHBOARD}
-								element={
-									<PrivateRoute>
-										<Dashboard />
-									</PrivateRoute>
-								}
-							/>
-
-							<Route
-								path={AppRoutes.ANIMALS}
-								element={
-									<PrivateRoute>
-										<Animals />
-									</PrivateRoute>
-								}
-							/>
-							<Route path={AppRoutes.ANIMAL} element={<Animal />} />
-							<Route
-								path={AppRoutes.ADD_ANIMAL}
-								element={
-									<PrivateRoute>
-										<AnimalForm />
-									</PrivateRoute>
-								}
-							/>
-							<Route
-								path={AppRoutes.EDIT_ANIMAL}
-								element={
-									<PrivateRoute>
-										<AnimalForm />
-									</PrivateRoute>
-								}
-							/>
-							<Route
-								path={AppRoutes.ADD_HEALTH_RECORD}
-								element={
-									<PrivateRoute>
-										<HealthRecordForm />
-									</PrivateRoute>
-								}
-							/>
-							<Route
-								path={AppRoutes.EDIT_HEALTH_RECORD}
-								element={
-									<PrivateRoute>
-										<HealthRecordForm />
-									</PrivateRoute>
-								}
-							/>
-							<Route
-								path={AppRoutes.ADD_PRODUCTION_RECORD}
-								element={
-									<PrivateRoute>
-										<ProductionRecordForm />
-									</PrivateRoute>
-								}
-							/>
-							<Route
-								path={AppRoutes.EDIT_PRODUCTION_RECORD}
-								element={
-									<PrivateRoute>
-										<ProductionRecordForm />
-									</PrivateRoute>
-								}
-							/>
-							<Route
-								path={AppRoutes.RELATED_ANIMALS}
-								element={
-									<PrivateRoute>
-										<RelatedAnimalsForm />
-									</PrivateRoute>
-								}
-							/>
-							<Route
-								path={AppRoutes.EMPLOYEES}
-								element={
-									<PrivateRoute requiredRoles={['owner', 'admin']}>
-										<Employees />
-									</PrivateRoute>
-								}
-							/>
-							<Route
-								path={AppRoutes.ADD_EMPLOYEE}
-								element={
-									<PrivateRoute requiredRoles={['owner', 'admin']}>
-										<EmployeeForm />
-									</PrivateRoute>
-								}
-							/>
-							<Route
-								path={AppRoutes.EDIT_EMPLOYEE}
-								element={
-									<PrivateRoute requiredRoles={['owner', 'admin']}>
-										<EmployeeForm />
-									</PrivateRoute>
-								}
-							/>
-
-							<Route
-								path={AppRoutes.MY_ACCOUNT}
-								element={
-									<PrivateRoute>
-										<MyAccount />
-									</PrivateRoute>
-								}
-							/>
-							<Route
-								path={AppRoutes.MY_SPECIES}
-								element={
-									<PrivateRoute>
-										<MySpecies />
-									</PrivateRoute>
-								}
-							/>
-
-							<Route
-								path={AppRoutes.TASKS}
-								element={
-									<PrivateRoute>
-										<Tasks />
-									</PrivateRoute>
-								}
-							/>
-							<Route
-								path={AppRoutes.ADD_TASK}
-								element={
-									<PrivateRoute>
-										<TaskForm />
-									</PrivateRoute>
-								}
-							/>
-
-							<Route
-								path={AppRoutes.CALENDAR}
-								element={
-									<PrivateRoute>
-										<Calendar />
-									</PrivateRoute>
-								}
-							/>
-
-							<Route
-								path={AppRoutes.TAX_DETAILS}
-								element={
-									<PrivateRoute requiredRoles={['owner', 'admin']}>
-										<TaxDetails />
-									</PrivateRoute>
-								}
-							/>
-
-							<Route
-								path={AppRoutes.VOICE}
-								element={
-									<PrivateRoute>
-										<Voice />
-									</PrivateRoute>
-								}
-							/>
-						</Routes>
-					</Suspense>
-
-					<Modal
-						title={modalData.title}
-						message={modalData.message}
-						open={modalData.open}
-						onAccept={modalData.onAccept}
-						onCancel={modalData.onCancel}
-					/>
-					<Loading open={appLoading || authLoading} />
-					<ToastManager />
-					<OfflineIndicator />
-					<PWAUpdatePrompt />
-					<PWAInstallPrompt />
-					<FCMTokenManager />
-					<NotificationManager />
-					<NotificationToast />
-					{user && farm && (
-						<>
-							<VoiceCommandButton onClick={openVoiceModal} />
-							<VoiceCommandModal isOpen={isVoiceModalOpen} onClose={closeVoiceModal} />
-						</>
-					)}
-				</main>
-			</div>
-		</div>
+		<>
+			<Suspense fallback={<Opening />}>
+				{user ? (
+					<Routes>
+						<Route path={AppRoutes.LOGIN} element={<LoginPage />} />
+						<Route element={<SignedIn />}>
+							<Route path={AppRoutes.TODAY} element={<TodayPage />} />
+							<Route path="/dashboard" element={<Navigate to={AppRoutes.TODAY} replace />} />
+							{SCREENS.map(({ path, owner, Page: Screen }) => (
+								<Route
+									key={path}
+									path={path}
+									element={
+										owner ? (
+											<OwnerOnly>
+												<Screen />
+											</OwnerOnly>
+										) : (
+											<Screen />
+										)
+									}
+								/>
+							))}
+							<Route path="*" element={<Notice text="app.notFound" />} />
+						</Route>
+					</Routes>
+				) : (
+					<Routes>
+						<Route path={AppRoutes.LOGIN} element={<LoginPage />} />
+						<Route path={AppRoutes.ANIMAL} element={<PublicAnimalPage />} />
+						<Route
+							path="*"
+							element={
+								<Navigate
+									to={AppRoutes.LOGIN}
+									state={{ from: location.pathname + location.search }}
+									replace
+								/>
+							}
+						/>
+					</Routes>
+				)}
+			</Suspense>
+			<Messages />
+		</>
 	)
 }
