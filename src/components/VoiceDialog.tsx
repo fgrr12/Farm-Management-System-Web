@@ -7,26 +7,22 @@ import { call, errorMessage } from '@/api/client'
 import { useAnimals, useFarm, useSave } from '@/api/hooks'
 
 import { capitalize, formatNumber, friendlyDate, weightUnit } from '@/lib/format'
-import { timesPerDayText } from '@/lib/health'
+import { HEALTH_ICONS, timesPerDayText } from '@/lib/health'
+import {
+	aboutOf,
+	type Entry,
+	entriesOf,
+	type Item,
+	KINDS,
+	type Operations,
+	ofAnimal,
+	without,
+} from '@/lib/voice'
 import { Dialog } from './Dialog'
+import { EarTag } from './EarTag'
 import { Button, Icon } from './ui'
 
 const MAX_SECONDS = 60
-const KINDS = ['production', 'health', 'animals', 'tasks', 'calendar', 'relations'] as const
-type Kind = (typeof KINDS)[number]
-
-interface Operation {
-	operation: string
-	animalUuid?: string | null
-	data: Record<string, any>
-}
-type Operations = Partial<Record<Kind, Operation[]>>
-
-interface Item {
-	kind: Kind
-	operation: Operation
-}
-
 interface Understood {
 	success: boolean
 	transcription?: string
@@ -51,6 +47,81 @@ const toBase64 = (blob: Blob): Promise<string> =>
 		reader.onerror = () => reject(reader.error)
 		reader.readAsDataURL(blob)
 	})
+
+const iconOf = ({ kind, operation: { data } }: Item): string => {
+	if (kind === 'production') return 'icon-[ph--drop-bold]'
+	if (kind === 'health') return HEALTH_ICONS[(data.type ?? 'Checkup') as 'Checkup']
+	return kind === 'calendar' ? 'icon-[ph--calendar-blank-bold]' : 'icon-[ph--check-square-bold]'
+}
+
+const EntryRow = ({
+	title,
+	detail,
+	icon,
+	tags,
+	unknown,
+	onRemove,
+	onRemoveOne,
+}: {
+	title: string
+	detail: string
+	/** Where there is no one animal to show. */
+	icon: string
+	tags: { uuid: string; number: string }[]
+	unknown: boolean
+	onRemove: () => void
+	onRemoveOne: (uuid: string) => void
+}) => {
+	const { t } = useTranslation()
+	const only = tags.length === 1 ? tags[0] : undefined
+	return (
+		<li className="py-2">
+			<div className="flex min-h-[58px] items-center gap-3.5">
+				{only ? (
+					<EarTag number={only.number} gone={unknown} />
+				) : (
+					<span className="grid w-[58px] shrink-0 place-items-center">
+						<Icon icon={icon} className="size-8" />
+					</span>
+				)}
+				<span className="min-w-0 flex-1">
+					<span className="block text-lg leading-tight font-bold break-words">{title}</span>
+					{detail && <span className="block text-[0.94rem] text-muted">{detail}</span>}
+					{unknown && (
+						<span className="mt-0.5 block font-bold text-bad">{t('voice.unknownAnimal')}</span>
+					)}
+				</span>
+				<button
+					type="button"
+					aria-label={`${t('voice.remove')}: ${[only?.number, title].filter(Boolean).join(', ')}`}
+					className="min-h-12 rounded-lg px-2 font-bold underline underline-offset-4 hover:bg-panel"
+					onClick={onRemove}
+				>
+					{t('actions.remove')}
+				</button>
+			</div>
+			{tags.length > 1 && (
+				<>
+					<p className="mt-1 text-[0.94rem] text-muted">{t('voice.tapToRemove')}</p>
+					<ul className="mt-2 mb-1 flex flex-wrap gap-2">
+						{tags.map(({ uuid, number }) => (
+							<li key={uuid}>
+								<button
+									type="button"
+									aria-label={t('voice.removeOne', { number })}
+									className="block rounded-lg hover:opacity-80"
+									onClick={() => onRemoveOne(uuid)}
+								>
+									<EarTag number={number} size={50} />
+								</button>
+							</li>
+						))}
+					</ul>
+				</>
+			)}
+		</li>
+	)
+}
 
 /** Say it, read back what was understood, take out what is wrong, save. Nothing is saved unseen. */
 export default function VoiceDialog() {
@@ -143,20 +214,22 @@ export default function VoiceDialog() {
 		// One added in this same message has no number of its own yet.
 		uuid?.match(/^generated-uuid-(.+)/)?.[1]
 
-	/** One that was not found is shown the way it was said. */
-	const nameOf = (uuid?: string | null) => numberOf(uuid) ?? uuid ?? '?'
-
-	const isUnknown = ({ kind, operation: { operation, animalUuid, data } }: Item): boolean => {
-		if (kind === 'production' || kind === 'health') return !numberOf(animalUuid)
-		if (kind === 'animals') return !(operation === 'create' ? data.animalId : numberOf(animalUuid))
-		return kind === 'relations' && !(parentOf(data) && numberOf(data.childAnimalUuid))
-	}
-
-	const parentOf = (data: Operation['data']) =>
+	const parentOf = (data: Item['operation']['data']) =>
 		numberOf(data.parentAnimalUuid) ?? data.parentName ?? data.parentAnimalId
 
+	const isUnknown = (item: Item): boolean => {
+		const { kind, operation } = item
+		if (kind === 'tasks' || kind === 'calendar') return false
+		return !numberOf(aboutOf(item)) || (kind === 'relations' && !parentOf(operation.data))
+	}
+
+	const statusText = (status: string, uuid?: string | null) => {
+		const isMale = animals?.find((animal) => animal.uuid === uuid)?.gender === 'Male'
+		return t(`status.${status as 'sick'}`, { context: isMale ? 'male' : undefined })
+	}
+
 	/** What will be written about an animal, one thing after another. */
-	const facts = (data: Operation['data']) => {
+	const facts = ({ operation: { animalUuid, data } }: Item) => {
 		const labelled = (['color', 'origin', 'birthDate', 'purchaseDate'] as const).map(
 			(field) =>
 				data[field] &&
@@ -170,61 +243,96 @@ export default function VoiceDialog() {
 			...labelled,
 			data.healthStatus &&
 				data.healthStatus !== 'unknown' &&
-				t(`status.${data.healthStatus as 'sick'}`),
+				statusText(data.healthStatus, animalUuid),
 			data.soldDate && `${t('status.sold')}: ${friendlyDate(data.soldDate)}`,
 			data.deathDate && `${t('status.dead')}: ${friendlyDate(data.deathDate)}`,
 		]
 	}
 
-	const describe = ({ kind, operation: { operation, animalUuid, data } }: Item): string => {
+	/** Who is the mother or the father of whom. */
+	const familyText = ({ operation: { data } }: Item, isNew: boolean) => {
+		const parent = parentOf(data) ?? '?'
+		// The same the backend goes by: what the parent is, or else what was said.
+		const known = animals?.find(({ uuid }) => uuid === data.parentAnimalUuid)
+		const isMother = known ? known.gender === 'Female' : data.relationType === 'Mother'
+		if (isNew) {
+			return isMother && known
+				? t('voice.calfOf', { parent })
+				: `${t(isMother ? 'family.mother' : 'family.father')}: ${parent}`
+		}
+		const child = numberOf(data.childAnimalUuid) ?? data.childAnimalUuid ?? '?'
+		return t(isMother ? 'voice.motherOf' : 'voice.fatherOf', { parent, child })
+	}
+
+	/** What happened, as it will be read later, and the rest in a second line. */
+	const describe = ({ items: [item, ...more], animals: about }: Entry) => {
+		const { kind, operation } = item
+		const { data, animalUuid } = operation
+		const several = about.length > 1 && t('voice.animals', { count: about.length })
+		const lines = (title: string, ...details: unknown[]) => ({
+			title: capitalize(title),
+			detail: capitalize([...details, several].filter(Boolean).join(' · ')),
+		})
 		switch (kind) {
-			case 'production':
-				return [
-					`${nameOf(animalUuid)}: ${formatNumber(data.quantity)} ${unit}`,
-					data.session && t(`session.${data.session as 'morning'}`),
-					data.date && friendlyDate(data.date),
-				]
-					.filter(Boolean)
-					.join(' · ')
-			case 'health':
-				return [
-					nameOf(animalUuid),
-					data.type && t(`healthType.${data.type as 'Checkup'}`),
-					...new Set([data.reason, data.medication]),
+			case 'production': {
+				const milk = t('voice.milk', { quantity: formatNumber(data.quantity), unit })
+				return lines(
+					several ? `${milk} ${t('voice.each')}` : milk,
+					[
+						data.date && friendlyDate(data.date),
+						data.session && t(`voice.at.${data.session as 'morning'}`),
+					]
+						.filter(Boolean)
+						.join(' ')
+				)
+			}
+			case 'health': {
+				const type = t(`healthType.${(data.type ?? 'Checkup') as 'Checkup'}`)
+				const title: string = data.reason || data.medication || type
+				const status =
+					more.find((other) => other.kind === 'animals')?.operation.data.healthStatus ??
+					operation.updateAnimalHealthStatus
+				return lines(
+					title,
+					title.toLowerCase() !== type.toLowerCase() && type,
+					data.medication !== title && data.medication,
 					data.dosage,
 					data.days && timesPerDayText(data.timesPerDay ?? 1),
 					data.days && t('health.daysText', { count: data.days }),
 					data.withdrawalDays && t('voice.noMilkSale', { count: data.withdrawalDays }),
 					data.date && friendlyDate(data.date),
-				]
-					.filter(Boolean)
-					.join(' · ')
-			case 'animals':
-				return [
-					operation === 'create'
-						? t('voice.newAnimal', { number: data.animalId ?? '?' })
-						: t('voice.changeAnimal', { number: nameOf(animalUuid) }),
-					...facts(data),
-				]
-					.filter(Boolean)
-					.join(' · ')
-			case 'relations': {
-				const names = {
-					parent: parentOf(data) ?? '?',
-					child: nameOf(data.childAnimalUuid),
-				}
-				// The same the backend goes by: what the parent is, or else what was said.
-				const parent = animals?.find(({ uuid }) => uuid === data.parentAnimalUuid)
-				const isMother = parent ? parent.gender === 'Female' : data.relationType === 'Mother'
-				return t(isMother ? 'voice.motherOf' : 'voice.fatherOf', names)
+					status && t('voice.becomes', { status: statusText(status, animalUuid).toLowerCase() })
+				)
 			}
+			case 'animals': {
+				const [first, ...rest] = facts(item).filter(Boolean)
+				if (operation.operation !== 'create') return lines(first ?? '', ...rest)
+				const family = more.filter((other) => other.kind === 'relations')
+				return lines(
+					t('voice.newAnimal'),
+					first,
+					...rest,
+					...family.map((relation) => familyText(relation, true))
+				)
+			}
+			case 'relations':
+				return lines(familyText(item, false), t('voice.kinds.relations'))
 			default: {
 				const date = data.dueDate ?? data.date
-				return [data.title, date && friendlyDate(date.slice(0, 10)), data.time]
-					.filter(Boolean)
-					.join(' · ')
+				return lines(
+					data.title,
+					t(`voice.kinds.${kind}`),
+					date && friendlyDate(date.slice(0, 10)),
+					data.time
+				)
 			}
 		}
+	}
+
+	const remove = (gone: Item[]) => {
+		if (step.name !== 'check') return
+		const items = without(step.items, gone)
+		setStep(items.length > 0 ? { ...step, items } : { name: 'ready' })
 	}
 
 	const confirm = async () => {
@@ -316,36 +424,26 @@ export default function VoiceDialog() {
 
 			{step.name === 'check' && (
 				<>
-					<p className="mt-2 text-muted">{t('voice.heard', { text: step.heard })}</p>
-					<ul className="rows mt-3">
-						{step.items.map((item, index) => (
-							<li key={`${item.kind}-${index}`} className="flex min-h-16 items-center gap-3">
-								<span className="min-w-0 flex-1 py-2">
-									<span className="block text-[0.94rem] text-muted">
-										{t(`voice.kinds.${item.kind}`)}
-									</span>
-									<span className="block text-lg leading-tight font-bold">
-										{capitalize(describe(item))}
-									</span>
-									{isUnknown(item) && (
-										<span className="block font-bold text-bad">{t('voice.unknownAnimal')}</span>
-									)}
-								</span>
-								<button
-									type="button"
-									aria-label={`${t('voice.remove')}: ${describe(item)}`}
-									className="min-h-12 rounded-lg px-2 font-bold text-bad underline underline-offset-4 hover:bg-panel"
-									onClick={() => {
-										const items = step.items.filter((_, other) => other !== index)
-										setStep(items.length > 0 ? { ...step, items } : { name: 'ready' })
-									}}
-								>
-									{t('actions.remove')}
-								</button>
-							</li>
+					<p className="mt-3 rounded-lg bg-panel px-4 py-3">
+						{t('voice.heard', { text: step.heard })}
+					</p>
+					<ul className="rows mt-2">
+						{entriesOf(step.items, (uuid) => Boolean(numberOf(uuid))).map((entry) => (
+							<EntryRow
+								key={step.items.indexOf(entry.items[0])}
+								{...describe(entry)}
+								icon={iconOf(entry.items[0])}
+								tags={entry.animals.map((uuid) => ({ uuid, number: numberOf(uuid) ?? uuid }))}
+								unknown={entry.items.some(isUnknown)}
+								onRemove={() => remove(entry.items)}
+								onRemoveOne={(uuid) => remove(ofAnimal(entry, uuid))}
+							/>
 						))}
 					</ul>
-					<div className="mt-6 flex flex-col gap-3">
+					{step.items.some(isUnknown) && (
+						<p className="mt-5 text-center font-bold text-bad">{t('voice.blocked')}</p>
+					)}
+					<div className="mt-5 flex flex-col gap-3">
 						<Button big busy={saving} disabled={step.items.some(isUnknown)} onClick={confirm}>
 							{t('voice.confirm')}
 						</Button>

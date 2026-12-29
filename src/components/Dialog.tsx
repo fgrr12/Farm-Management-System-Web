@@ -26,7 +26,7 @@ export const Dialog = ({
 				event.preventDefault()
 				onClose()
 			}}
-			className="rise fixed inset-x-0 top-auto bottom-0 m-0 max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-ground p-5 pb-[max(20px,env(safe-area-inset-bottom))] text-ink sm:inset-0 sm:m-auto sm:h-fit sm:max-w-md sm:rounded-2xl sm:p-6"
+			className="rise fixed inset-x-0 top-auto bottom-0 m-0 max-h-[92dvh] w-full max-w-none overflow-y-auto [scrollbar-color:var(--muted)_transparent] [scrollbar-width:thin] rounded-t-2xl bg-ground p-5 pb-[max(20px,env(safe-area-inset-bottom))] text-ink sm:inset-0 sm:m-auto sm:h-fit sm:max-w-md sm:rounded-2xl sm:p-6"
 		>
 			{children}
 		</dialog>

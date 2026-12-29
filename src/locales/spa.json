@@ -496,8 +496,7 @@
 			"calendar": "Fecha",
 			"relations": "Familia"
 		},
-		"newAnimal": "Agregar el animal {{number}}",
-		"changeAnimal": "Cambiar datos de {{number}}",
+		"newAnimal": "Animal nuevo",
 		"remove": "Quitar de la lista",
 		"confirm": "Sí, guardar",
 		"again": "Hablar otra vez",
@@ -511,7 +510,19 @@
 		"motherOf": "{{parent}} es la madre de {{child}}",
 		"fatherOf": "{{parent}} es el padre de {{child}}",
 		"noMilkSale_one": "1 día sin vender la leche",
-		"noMilkSale_other": "{{count}} días sin vender la leche"
+		"noMilkSale_other": "{{count}} días sin vender la leche",
+		"milk": "{{quantity}} {{unit}} de leche",
+		"each": "cada una",
+		"at": {
+			"morning": "en la mañana",
+			"afternoon": "en la tarde"
+		},
+		"becomes": "queda {{status}}",
+		"animals": "{{count}} animales",
+		"removeOne": "Quitar {{number}}",
+		"tapToRemove": "Toque un número para quitarlo.",
+		"blocked": "Quite lo que está en rojo para poder guardar.",
+		"calfOf": "cría de la {{parent}}"
 	},
 	"species": {
 		"name": "Nombre",

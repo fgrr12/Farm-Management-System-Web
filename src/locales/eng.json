@@ -496,8 +496,7 @@
 			"calendar": "Date",
 			"relations": "Family"
 		},
-		"newAnimal": "Add animal {{number}}",
-		"changeAnimal": "Change details of {{number}}",
+		"newAnimal": "New animal",
 		"remove": "Take off the list",
 		"confirm": "Yes, save",
 		"again": "Speak again",
@@ -511,7 +510,19 @@
 		"motherOf": "{{parent}} is the mother of {{child}}",
 		"fatherOf": "{{parent}} is the father of {{child}}",
 		"noMilkSale_one": "1 day without selling the milk",
-		"noMilkSale_other": "{{count}} days without selling the milk"
+		"noMilkSale_other": "{{count}} days without selling the milk",
+		"milk": "{{quantity}} {{unit}} of milk",
+		"each": "each",
+		"at": {
+			"morning": "in the morning",
+			"afternoon": "in the afternoon"
+		},
+		"becomes": "now {{status}}",
+		"animals": "{{count}} animals",
+		"removeOne": "Take off {{number}}",
+		"tapToRemove": "Touch a number to take it off.",
+		"blocked": "Take off what is in red to be able to save.",
+		"calfOf": "calf of {{parent}}"
 	},
 	"species": {
 		"name": "Name",
