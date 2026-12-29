@@ -561,6 +561,8 @@
 		"weightIn": "Weight is measured in",
 		"temperatureIn": "Temperature is measured in",
 		"language": "Language of the notices",
+		"timezone": "Time zone of the farm",
+		"timezoneNow": "The time there is {{time}}. Notices and dates go by it.",
 		"units": {
 			"L": "Litres",
 			"Gal": "Gallons",

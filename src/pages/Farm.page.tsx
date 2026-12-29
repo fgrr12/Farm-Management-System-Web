@@ -10,7 +10,7 @@ import { useSession } from '@/store/useSession'
 
 import { useAnimals, useFarm, useSave } from '@/api/hooks'
 
-import { TextField } from '@/components/fields'
+import { SelectField, TextField } from '@/components/fields'
 import { LoadedPage, Page, SaveButton } from '@/components/Page'
 import { Choice } from '@/components/ui'
 
@@ -26,7 +26,12 @@ const schema = z.object({
 	weightUnit: z.enum(['Kg', 'P']),
 	temperatureUnit: z.enum(['°C', '°F']),
 	language: z.enum(['spa', 'eng']),
+	timezone: z.string(),
 })
+
+const here = Intl.DateTimeFormat().resolvedOptions().timeZone
+/** "America/Costa_Rica" is "Costa Rica" to a person. */
+const cityOf = (zone: string) => zone.split('/').at(-1)!.replaceAll('_', ' ')
 
 /** Also creates one: that is what the admin's "new farm" opens. */
 export const FarmForm = ({ farm, inUse }: { farm?: Farm; inUse?: boolean }) => {
@@ -48,9 +53,13 @@ export const FarmForm = ({ farm, inUse }: { farm?: Farm; inUse?: boolean }) => {
 			weightUnit: farm?.weightUnit ?? 'Kg',
 			temperatureUnit: farm?.temperatureUnit ?? '°C',
 			language: farm?.language ?? (i18n.language as Farm['language']),
+			timezone: farm?.timezone || here,
 		},
 	})
 	const back = farm ? AppRoutes.MORE : AppRoutes.FARMS
+	const timezone = watch('timezone')
+	// The browser's list can lack the name this phone or the farm goes by.
+	const zones = [...new Set([...Intl.supportedValuesOf('timeZone'), here, farm?.timezone || here])]
 
 	const submit = handleSubmit(async ({ liquidUnit, weightUnit, temperatureUnit, ...values }) => {
 		const request = {
@@ -61,8 +70,6 @@ export const FarmForm = ({ farm, inUse }: { farm?: Farm; inUse?: boolean }) => {
 					...(farm && { uuid: farm.uuid }),
 					...values,
 					...(!inUse && { liquidUnit, weightUnit, temperatureUnit }),
-					// Reminders go out at the farm's own hour.
-					timezone: farm?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
 				},
 			},
 		}
@@ -92,6 +99,25 @@ export const FarmForm = ({ farm, inUse }: { farm?: Farm; inUse?: boolean }) => {
 					error={errors.address?.message}
 					{...register('address')}
 				/>
+				<SelectField
+					label={t('farm.timezone')}
+					hint={t('farm.timezoneNow', {
+						time: new Date().toLocaleTimeString(t('dates.locale'), {
+							timeZone: timezone,
+							hour: 'numeric',
+							minute: '2-digit',
+						}),
+					})}
+					{...register('timezone')}
+				>
+					{zones
+						.sort((a, b) => cityOf(a).localeCompare(cityOf(b)))
+						.map((zone) => (
+							<option key={zone} value={zone}>
+								{cityOf(zone)}
+							</option>
+						))}
+				</SelectField>
 				{farm && inUse ? (
 					<div>
 						<Facts

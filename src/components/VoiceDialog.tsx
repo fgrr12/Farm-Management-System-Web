@@ -143,6 +143,9 @@ export default function VoiceDialog() {
 		// One added in this same message has no number of its own yet.
 		uuid?.match(/^generated-uuid-(.+)/)?.[1]
 
+	/** One that was not found is shown the way it was said. */
+	const nameOf = (uuid?: string | null) => numberOf(uuid) ?? uuid ?? '?'
+
 	const isUnknown = ({ kind, operation: { operation, animalUuid, data } }: Item): boolean => {
 		if (kind === 'production' || kind === 'health') return !numberOf(animalUuid)
 		if (kind === 'animals') return !(operation === 'create' ? data.animalId : numberOf(animalUuid))
@@ -177,7 +180,7 @@ export default function VoiceDialog() {
 		switch (kind) {
 			case 'production':
 				return [
-					`${numberOf(animalUuid) ?? '?'}: ${formatNumber(data.quantity)} ${unit}`,
+					`${nameOf(animalUuid)}: ${formatNumber(data.quantity)} ${unit}`,
 					data.session && t(`session.${data.session as 'morning'}`),
 					data.date && friendlyDate(data.date),
 				]
@@ -185,7 +188,7 @@ export default function VoiceDialog() {
 					.join(' · ')
 			case 'health':
 				return [
-					numberOf(animalUuid) ?? '?',
+					nameOf(animalUuid),
 					data.type && t(`healthType.${data.type as 'Checkup'}`),
 					...new Set([data.reason, data.medication]),
 					data.dosage,
@@ -200,7 +203,7 @@ export default function VoiceDialog() {
 				return [
 					operation === 'create'
 						? t('voice.newAnimal', { number: data.animalId ?? '?' })
-						: t('voice.changeAnimal', { number: numberOf(animalUuid) ?? '?' }),
+						: t('voice.changeAnimal', { number: nameOf(animalUuid) }),
 					...facts(data),
 				]
 					.filter(Boolean)
@@ -208,7 +211,7 @@ export default function VoiceDialog() {
 			case 'relations': {
 				const names = {
 					parent: parentOf(data) ?? '?',
-					child: numberOf(data.childAnimalUuid) ?? '?',
+					child: nameOf(data.childAnimalUuid),
 				}
 				// The same the backend goes by: what the parent is, or else what was said.
 				const parent = animals?.find(({ uuid }) => uuid === data.parentAnimalUuid)

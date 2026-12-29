@@ -561,6 +561,8 @@
 		"weightIn": "El peso se mide en",
 		"temperatureIn": "La temperatura se mide en",
 		"language": "Idioma de los avisos",
+		"timezone": "Hora de la finca",
+		"timezoneNow": "Ahí es esta hora: {{time}}. Con ella salen los avisos y las fechas.",
 		"units": {
 			"L": "Litros",
 			"Gal": "Galones",
