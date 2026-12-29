@@ -84,13 +84,18 @@ export const waitsUntil = (
 		.sort()
 		.at(-1)
 
+/** How many animals there are of each breed, the most first. */
+export const countBreeds = (animals: Pick<Animal, 'breedUuid'>[]): [string, number][] => {
+	const count = new Map<string, number>()
+	for (const { breedUuid } of animals) count.set(breedUuid, (count.get(breedUuid) ?? 0) + 1)
+	return [...count].sort((a, b) => b[1] - a[1])
+}
+
 /** An animal of the breed there is most of. */
 export const mostCommonBreed = <T extends Pick<Animal, 'breedUuid'>>(
 	animals: T[]
 ): T | undefined => {
-	const count = new Map<string, number>()
-	for (const { breedUuid } of animals) count.set(breedUuid, (count.get(breedUuid) ?? 0) + 1)
-	const [usual] = [...count].sort((a, b) => b[1] - a[1])
+	const [usual] = countBreeds(animals)
 	return usual && animals.find(({ breedUuid }) => breedUuid === usual[0])
 }
 

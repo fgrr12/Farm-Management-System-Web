@@ -70,7 +70,7 @@ export const Page = ({
 	const navigate = useNavigate()
 	const { key } = useLocation()
 	const signedIn = useSession(({ user }) => user !== null)
-	const width = wide ? 'max-w-5xl' : 'max-w-2xl'
+	const width = wide ? 'max-w-5xl xl:max-w-7xl' : 'max-w-2xl'
 
 	useEffect(() => {
 		document.title = [...new Set([title, t('app.name')])].join(' · ')

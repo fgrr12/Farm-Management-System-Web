@@ -82,7 +82,11 @@
 		"farm": "The farm",
 		"taxDetails": "Invoice details",
 		"farms": "All farms",
-		"account": "My account"
+		"account": "My account",
+		"pending": {
+			"attention": "need attention",
+			"tasks": "to do"
+		}
 	},
 	"more": {
 		"milk": "How much came out each day",
@@ -186,7 +190,9 @@
 		"noMilkUntil": "Do not sell the milk. Last day: {{date}}",
 		"tasks": "Tasks",
 		"noTasks": "No tasks for today.",
-		"events": "Coming up"
+		"events": "Coming up",
+		"herd_one": "1 animal on the farm",
+		"herd_other": "{{count}} animals on the farm"
 	},
 	"milking": {
 		"title": "Milking {{date}}",
@@ -227,7 +233,16 @@
 		"delete": "Delete this milking",
 		"deleteQuestion": "Delete this milking?",
 		"withheld": "{{amount}} could not be sold",
-		"notForSale": "{{amount}} not for sale"
+		"notForSale": "{{amount}} not for sale",
+		"chart": "Milk per day. Use the arrows to see each day.",
+		"nothing": "Not written down",
+		"averageShort": "Per day",
+		"forSale": "Could be sold",
+		"withheldShort": "Could not be sold",
+		"seeMonth": "See the month",
+		"monthBefore": "The month before: {{amount}} per day",
+		"cow": "Milk each day",
+		"monthTotal": "Milk this month"
 	},
 	"animals": {
 		"title": "Animals",
@@ -245,11 +260,21 @@
 			"attention": "Need attention",
 			"females": "Females",
 			"males": "Males",
-			"gone": "Gone"
+			"gone": "Gone",
+			"untagged": "No official tag"
 		},
 		"addShort": "Add",
 		"searchShort": "Search",
-		"seeGone": "See the ones that are gone"
+		"seeGone": "See the ones that are gone",
+		"column": {
+			"number": "Tag",
+			"breed": "Breed",
+			"gender": "Sex",
+			"age": "Age",
+			"weight": "Weight",
+			"officialId": "Official tag",
+			"status": "Health"
+		}
 	},
 	"animal": {
 		"title": "Animal {{number}}",
@@ -476,7 +501,9 @@
 		"done": "It is done",
 		"notDone": "Not done yet",
 		"delete": "Delete",
-		"deleteQuestion": "Delete this date?"
+		"deleteQuestion": "Delete this date?",
+		"moreThings_one": "and 1 more",
+		"moreThings_other": "and {{count}} more"
 	},
 	"notices": {
 		"title": "Notices",

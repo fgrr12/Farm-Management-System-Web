@@ -39,11 +39,13 @@ const Groups = ({ tasks }: { tasks: Task[] }) => {
 			{groups.length === 0 && (
 				<Empty icon="icon-[ph--check-square-bold]" title={t('tasks.empty')} />
 			)}
-			{groups.map((group) => (
-				<Section key={group.title} title={group.title} className="mt-6">
-					<TaskList tasks={group.tasks} />
-				</Section>
-			))}
+			<div className="lg:clear-both lg:grid lg:grid-cols-2 lg:gap-x-12">
+				{groups.map((group) => (
+					<Section key={group.title} title={group.title} className="mt-6">
+						<TaskList tasks={group.tasks} />
+					</Section>
+				))}
+			</div>
 			{done.length > 0 && (
 				<div className="mt-8">
 					<MoreFields title={t('tasks.groups.done', { count: done.length })}>
@@ -62,25 +64,32 @@ export default function TasksPage() {
 	const query = useTasks()
 
 	return (
-		<Page title={t('tasks.title')}>
-			<ButtonLink to={AppRoutes.ADD_TASK} big icon="icon-[ph--plus-bold]" className="mb-3 w-full">
+		<Page title={t('tasks.title')} wide>
+			<ButtonLink
+				to={AppRoutes.ADD_TASK}
+				big
+				icon="icon-[ph--plus-bold]"
+				className="mb-3 w-full lg:float-right lg:w-auto"
+			>
 				{t('tasks.add')}
 			</ButtonLink>
 			<Loaded query={query}>
 				{(tasks) => (
 					<>
 						{tasks.some(({ assignedTo }) => assignedTo) && (
-							<Choice
-								hideLabel
-								label={t('tasks.whose')}
-								name="whose"
-								value={whose}
-								onChange={setWhose}
-								options={[
-									{ value: 'all', label: t('tasks.all') },
-									{ value: 'mine', label: t('tasks.mine') },
-								]}
-							/>
+							<div className="lg:max-w-sm">
+								<Choice
+									hideLabel
+									label={t('tasks.whose')}
+									name="whose"
+									value={whose}
+									onChange={setWhose}
+									options={[
+										{ value: 'all', label: t('tasks.all') },
+										{ value: 'mine', label: t('tasks.mine') },
+									]}
+								/>
+							</div>
 						)}
 						<Groups
 							key={whose}

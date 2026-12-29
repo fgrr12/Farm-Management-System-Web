@@ -12,7 +12,7 @@ import { MonthPicker } from '@/components/MonthPicker'
 import { Page } from '@/components/Page'
 import { ButtonLink, Loaded, Section } from '@/components/ui'
 
-import { capitalize, friendlyDate, today } from '@/lib/format'
+import { capitalize, eventTitle, friendlyDate, today } from '@/lib/format'
 import type { CalendarEvent } from '@/types'
 
 const MonthGrid = ({
@@ -34,14 +34,15 @@ const MonthGrid = ({
 	)
 
 	return (
-		<div className="mt-4 grid grid-cols-7 gap-1 text-center">
+		<div className="mt-4 grid grid-cols-7 gap-1 text-center xl:gap-1.5">
 			{Array.from({ length: 7 }, (_, i) => (
 				<span key={i} aria-hidden="true" className="pb-1 text-[0.94rem] font-bold text-muted">
 					{dayjs('2024-01-01').add(i, 'day').format('dd')}
 				</span>
 			))}
 			{days.map((date, i) => {
-				const count = events.filter((event) => event.date === date).length
+				const things = events.filter((event) => event.date === date)
+				const count = things.length
 				const isChosen = date === chosen
 				return (
 					<button
@@ -52,17 +53,34 @@ const MonthGrid = ({
 						aria-label={`${friendlyDate(date)}${count ? `, ${t('calendar.things', { count })}` : ''}`}
 						onClick={() => onChoose(isChosen ? null : date)}
 						className={clsx(
-							'flex min-h-[52px] flex-col items-center justify-center rounded-lg text-lg font-bold hover:bg-panel aria-pressed:bg-primary aria-pressed:text-on-primary',
+							'flex min-h-[52px] flex-col items-center justify-center rounded-lg text-lg font-bold hover:bg-panel aria-pressed:bg-primary aria-pressed:text-on-primary xl:min-h-28 xl:min-w-0 xl:items-stretch xl:justify-start xl:border xl:border-line xl:p-2 xl:text-left',
 							date === today() && 'ring-[2.5px] ring-edge ring-inset'
 						)}
 					>
 						{i + 1}
 						<span
 							className={clsx(
-								'mt-0.5 h-1.5 w-5 rounded-full',
+								'mt-0.5 h-1.5 w-5 rounded-full xl:hidden',
 								count > 0 && (isChosen ? 'bg-on-primary' : 'bg-tag ring-1 ring-edge')
 							)}
 						/>
+						{/* With room, what there is that day instead of a mark. */}
+						{things.slice(0, 2).map((event) => (
+							<span
+								key={event.uuid}
+								className={clsx(
+									'mt-1 hidden rounded bg-panel px-1.5 py-1 text-sm leading-tight font-medium text-ink xl:line-clamp-2',
+									event.status === 'completed' && 'line-through'
+								)}
+							>
+								{eventTitle(event)}
+							</span>
+						))}
+						{count > 2 && (
+							<span className="mt-1 hidden text-sm leading-tight xl:block">
+								{t('calendar.moreThings', { count: count - 2 })}
+							</span>
+						)}
 					</button>
 				)
 			})}
@@ -79,7 +97,7 @@ export default function CalendarPage() {
 
 	return (
 		<Page title={t('calendar.title')} wide>
-			<div className="lg:grid lg:grid-cols-2 lg:gap-x-12">
+			<div className="lg:grid lg:grid-cols-2 lg:gap-x-10 xl:grid-cols-[2fr_1fr] lg:pt-3">
 				<div>
 					<MonthPicker
 						month={month}
@@ -94,7 +112,7 @@ export default function CalendarPage() {
 					<ButtonLink
 						to={`${AppRoutes.ADD_EVENT}${chosen ? `?date=${chosen}` : ''}`}
 						icon="icon-[ph--plus-bold]"
-						className="mt-4 w-full"
+						className="mt-4 w-full lg:w-auto"
 					>
 						{t('calendar.add')}
 					</ButtonLink>

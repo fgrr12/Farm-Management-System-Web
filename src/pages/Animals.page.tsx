@@ -4,40 +4,62 @@ import { generatePath, useSearchParams } from 'react-router-dom'
 
 import { AppRoutes } from '@/config/routes'
 
-import { useAnimals } from '@/api/hooks'
+import { useAnimals, useToday } from '@/api/hooks'
 
 import { SearchBox, useAnimalSearch } from '@/components/AnimalPicker'
 import { EarTag } from '@/components/EarTag'
+import { HerdTable } from '@/components/HerdTable'
 import { Page } from '@/components/Page'
 import { useStatusText } from '@/components/StatusText'
 import { Button, ButtonLink, chipClass, Empty, Loaded, Row } from '@/components/ui'
 
-import { isOnFarm } from '@/lib/format'
+import { isOnFarm, today } from '@/lib/format'
 import { isUnwell } from '@/lib/health'
+import { withoutOfficialTag } from '@/lib/herd'
+import { useDesktop } from '@/lib/useDesktop'
 import type { Animal } from '@/types'
 
 const FILTERS = {
-	all: isOnFarm,
-	attention: (animal: Animal) =>
-		isOnFarm(animal) && !['healthy', 'unknown'].includes(animal.healthStatus),
-	females: (animal: Animal) => isOnFarm(animal) && animal.gender === 'Female',
-	males: (animal: Animal) => isOnFarm(animal) && animal.gender === 'Male',
-	gone: (animal: Animal) => !isOnFarm(animal),
+	all: (herd: Animal[]) => herd.filter(isOnFarm),
+	attention: (herd: Animal[], noMilkSale: Set<string>) =>
+		herd.filter(
+			(animal) =>
+				isOnFarm(animal) &&
+				(!['healthy', 'unknown'].includes(animal.healthStatus) || noMilkSale.has(animal.uuid))
+		),
+	females: (herd: Animal[]) =>
+		herd.filter((animal) => isOnFarm(animal) && animal.gender === 'Female'),
+	males: (herd: Animal[]) => herd.filter((animal) => isOnFarm(animal) && animal.gender === 'Male'),
+	untagged: withoutOfficialTag,
+	gone: (herd: Animal[]) => herd.filter((animal) => !isOnFarm(animal)),
 }
 type Filter = keyof typeof FILTERS
 
 const List = ({ animals }: { animals: Animal[] }) => {
 	const { t } = useTranslation()
 	const statusText = useStatusText()
+	// The ones the first screen also lists: well again, but with medicine still in the milk.
+	const noMilkSale = new Set(
+		useToday(today())
+			.data?.attention.filter(({ withdrawalEndDate }) => withdrawalEndDate)
+			.map(({ animalUuid }) => animalUuid)
+	)
+	const wordsFor = (animal: Animal) =>
+		isOnFarm(animal) && animal.healthStatus === 'healthy' && noMilkSale.has(animal.uuid)
+			? t('today.noMilkSale')
+			: statusText(animal)
+	const desktop = useDesktop()
 	const [params, setParams] = useSearchParams()
 	const chosen = params.get('show') as Filter
 	const filter = chosen in FILTERS ? chosen : 'all'
-	const { text, setText, found, breedOf } = useAnimalSearch(animals.filter(FILTERS[filter]))
+	const { text, setText, found, breedOf } = useAnimalSearch(FILTERS[filter](animals, noMilkSale))
 
 	const show = (option: Filter) =>
 		setParams(option === 'all' ? {} : { show: option }, { replace: true })
 	// Sold and dead ones are looked up now and then: their button is at the end of the list.
-	const isShown = (option: Filter) => option !== 'gone' || filter === 'gone'
+	const isShown = (option: Filter) =>
+		option === filter ||
+		(option === 'untagged' ? desktop && withoutOfficialTag(animals).length > 0 : option !== 'gone')
 
 	if (animals.length === 0) {
 		return (
@@ -78,6 +100,11 @@ const List = ({ animals }: { animals: Animal[] }) => {
 						)}
 					>
 						{t(`animals.filter.${option}`)}
+						{desktop && (
+							<span className="ml-2 font-medium">
+								{FILTERS[option](animals, noMilkSale).length}
+							</span>
+						)}
 					</button>
 				))}
 			</fieldset>
@@ -87,21 +114,23 @@ const List = ({ animals }: { animals: Animal[] }) => {
 					icon="icon-[ph--magnifying-glass-bold]"
 					title={text ? t('animals.notFound', { text }) : t('animals.none')}
 				/>
+			) : desktop ? (
+				<HerdTable animals={found} breedOf={breedOf} statusText={wordsFor} />
 			) : (
-				<div className="rows rows-long mt-2 lg:grid lg:grid-cols-2 lg:gap-x-12">
+				<div className="rows rows-long mt-2">
 					{found.map((animal) => (
 						<Row
 							key={animal.uuid}
 							to={generatePath(AppRoutes.ANIMAL, { animalUuid: animal.uuid })}
 							lead={<EarTag number={animal.animalId} gone={!isOnFarm(animal)} />}
 							title={[breedOf(animal), t(`gender.${animal.gender}`)].filter(Boolean).join(' · ')}
-							detail={statusText(animal)}
+							detail={wordsFor(animal)}
 							bad={isOnFarm(animal) && isUnwell(animal.healthStatus)}
 						/>
 					))}
 				</div>
 			)}
-			{filter !== 'gone' && animals.some(FILTERS.gone) && (
+			{filter !== 'gone' && FILTERS.gone(animals).length > 0 && (
 				<Button
 					look="outline"
 					className="mt-6 w-full sm:w-auto"

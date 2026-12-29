@@ -82,7 +82,11 @@
 		"farm": "La finca",
 		"taxDetails": "Datos de factura",
 		"farms": "Todas las fincas",
-		"account": "Mi cuenta"
+		"account": "Mi cuenta",
+		"pending": {
+			"attention": "por atender",
+			"tasks": "por hacer"
+		}
 	},
 	"more": {
 		"milk": "Cuánto salió cada día",
@@ -186,7 +190,9 @@
 		"noMilkUntil": "No vender la leche. Último día: {{date}}",
 		"tasks": "Tareas",
 		"noTasks": "No hay tareas para hoy.",
-		"events": "Fechas que vienen"
+		"events": "Fechas que vienen",
+		"herd_one": "1 animal en la finca",
+		"herd_other": "{{count}} animales en la finca"
 	},
 	"milking": {
 		"title": "Ordeño de {{date}}",
@@ -227,7 +233,16 @@
 		"delete": "Borrar este ordeño",
 		"deleteQuestion": "¿Borrar este ordeño?",
 		"withheld": "{{amount}} no se podían vender",
-		"notForSale": "{{amount}} sin vender"
+		"notForSale": "{{amount}} sin vender",
+		"chart": "Leche por día. Use las flechas para ver cada día.",
+		"nothing": "Sin anotar",
+		"averageShort": "Por día",
+		"forSale": "Se podía vender",
+		"withheldShort": "No se podía vender",
+		"seeMonth": "Ver el mes",
+		"monthBefore": "El mes anterior: {{amount}} por día",
+		"cow": "Leche de cada día",
+		"monthTotal": "Leche del mes"
 	},
 	"animals": {
 		"title": "Animales",
@@ -245,11 +260,21 @@
 			"attention": "Por atender",
 			"females": "Hembras",
 			"males": "Machos",
-			"gone": "Ya no están"
+			"gone": "Ya no están",
+			"untagged": "Sin arete oficial"
 		},
 		"addShort": "Agregar",
 		"searchShort": "Buscar",
-		"seeGone": "Ver los que ya no están"
+		"seeGone": "Ver los que ya no están",
+		"column": {
+			"number": "Arete",
+			"breed": "Raza",
+			"gender": "Sexo",
+			"age": "Edad",
+			"weight": "Peso",
+			"officialId": "Arete oficial",
+			"status": "Cómo está"
+		}
 	},
 	"animal": {
 		"title": "Animal {{number}}",
@@ -476,7 +501,9 @@
 		"done": "Ya se hizo",
 		"notDone": "Todavía no se hace",
 		"delete": "Borrar",
-		"deleteQuestion": "¿Borrar esta fecha?"
+		"deleteQuestion": "¿Borrar esta fecha?",
+		"moreThings_one": "y 1 más",
+		"moreThings_other": "y {{count}} más"
 	},
 	"notices": {
 		"title": "Avisos",

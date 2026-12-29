@@ -11,6 +11,7 @@ import { useAnimal, useAnimals, useFarm, useMilkRecords, useSave } from '@/api/h
 
 import { EarTag } from '@/components/EarTag'
 import { EVENT_ICONS } from '@/components/EventRow'
+import { averageOf, Board, everyDay, MilkChart, type MilkDay } from '@/components/MilkChart'
 import { LoadedPage, Page } from '@/components/Page'
 import { useStatusText } from '@/components/StatusText'
 import { Button, ButtonLink, Icon, Row, Section } from '@/components/ui'
@@ -29,12 +30,13 @@ import {
 } from '@/lib/format'
 import { HEALTH_ICONS, isUnwell } from '@/lib/health'
 import { photoUrl } from '@/lib/photo'
+import { useDesktop } from '@/lib/useDesktop'
 import type { AnimalDetails, HealthRecord } from '@/types'
 
 const FIRST = 5
 
 export const Facts = ({ facts }: { facts: [string, ReactNode][] }) => (
-	<dl className="grid grid-cols-2 gap-x-6 sm:grid-cols-3">
+	<dl className="grid grid-cols-2 gap-x-6 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-2">
 		{facts
 			.filter(([, value]) => value)
 			.map(([name, value]) => (
@@ -114,6 +116,28 @@ const Milkings = ({ animal }: { animal: AnimalDetails }) => {
 	)
 }
 
+/** Her last two weeks of milk, for whoever has room to see them. */
+const MilkBoard = ({ animal }: { animal: AnimalDetails }) => {
+	const { t } = useTranslation()
+	const unit = useFarm().data?.farm.liquidUnit ?? 'L'
+	const to = today()
+	const from = addDays(to, -13)
+	const days = new Map<string, MilkDay>()
+	for (const { date, quantity } of animal.productionRecords) {
+		const day = date.slice(0, 10)
+		if (day >= from) days.set(day, { date: day, total: (days.get(day)?.total ?? 0) + quantity })
+	}
+	if (days.size < 2) return null
+	const milked = [...days.values()]
+
+	return (
+		<Board className="mt-8">
+			<h2 className="mb-6 text-lg font-bold">{t('milk.cow')}</h2>
+			<MilkChart days={everyDay(from, to, milked)} unit={unit} average={averageOf(milked)} />
+		</Board>
+	)
+}
+
 const share = async (animal: AnimalDetails, copied: string) => {
 	const url = `${location.origin}${generatePath(AppRoutes.ANIMAL, { animalUuid: animal.uuid })}`
 	if (navigator.share) {
@@ -128,6 +152,7 @@ const share = async (animal: AnimalDetails, copied: string) => {
 const Details = ({ animal }: { animal: AnimalDetails }) => {
 	const { t } = useTranslation()
 	const statusText = useStatusText()
+	const desktop = useDesktop()
 	const data = useFarm().data
 	const animalUuid = animal.uuid
 	const relatives = relativesOf(animal, useAnimals().data ?? [])
@@ -172,56 +197,59 @@ const Details = ({ animal }: { animal: AnimalDetails }) => {
 			back={AppRoutes.ANIMALS}
 			wide
 		>
-			<div className="flex items-center gap-5">
-				<EarTag number={animal.animalId} size={112} gone={!present} />
-				<div className="min-w-0">
-					<p
-						className={clsx(
-							'text-2xl leading-tight font-extrabold',
-							present && isUnwell(animal.healthStatus) && 'text-bad'
+			<div className="lg:pt-3 xl:flex xl:items-center xl:gap-10">
+				<div className="flex items-center gap-5 xl:flex-1">
+					<EarTag number={animal.animalId} size={112} gone={!present} />
+					<div className="min-w-0">
+						<p
+							className={clsx(
+								'text-2xl leading-tight font-extrabold',
+								present && isUnwell(animal.healthStatus) && 'text-bad'
+							)}
+						>
+							{statusText(animal)}
+						</p>
+						{goneOn && <p className="text-muted">{capitalize(friendlyDate(goneOn))}</p>}
+						{present && noSaleUntil && (
+							<p className="font-bold text-bad">
+								{t('today.noMilkUntil', { date: friendlyDate(noSaleUntil) })}
+							</p>
 						)}
-					>
-						{statusText(animal)}
-					</p>
-					{goneOn && <p className="text-muted">{capitalize(friendlyDate(goneOn))}</p>}
-					{present && noSaleUntil && (
-						<p className="font-bold text-bad">
-							{t('today.noMilkUntil', { date: friendlyDate(noSaleUntil) })}
-						</p>
-					)}
-					{present && noMeatUntil && (
-						<p className="font-bold text-bad">
-							{t('animal.noMeatUntil', { date: friendlyDate(noMeatUntil) })}
-						</p>
-					)}
-					{animal.birthDate && present && (
-						<p className="text-lg">{t('animal.age', { age: ageOf(animal.birthDate) })}</p>
-					)}
+						{present && noMeatUntil && (
+							<p className="font-bold text-bad">
+								{t('animal.noMeatUntil', { date: friendlyDate(noMeatUntil) })}
+							</p>
+						)}
+						{animal.birthDate && present && (
+							<p className="text-lg">{t('animal.age', { age: ageOf(animal.birthDate) })}</p>
+						)}
+					</div>
 				</div>
+
+				{present && (
+					<div className="mt-5 grid gap-3 sm:grid-cols-2 xl:mt-0">
+						<ButtonLink
+							to={generatePath(AppRoutes.ADD_HEALTH_RECORD, { animalUuid })}
+							big
+							icon="icon-[ph--first-aid-bold]"
+						>
+							{t('animal.addHealth')}
+						</ButtonLink>
+						<ButtonLink
+							to={generatePath(AppRoutes.EDIT_ANIMAL, { animalUuid })}
+							look="outline"
+							big
+							icon="icon-[ph--pencil-simple-bold]"
+						>
+							{t('animal.edit')}
+						</ButtonLink>
+					</div>
+				)}
 			</div>
 
-			{present && (
-				<div className="mt-5 grid gap-3 sm:grid-cols-2">
-					<ButtonLink
-						to={generatePath(AppRoutes.ADD_HEALTH_RECORD, { animalUuid })}
-						big
-						icon="icon-[ph--first-aid-bold]"
-					>
-						{t('animal.addHealth')}
-					</ButtonLink>
-					<ButtonLink
-						to={generatePath(AppRoutes.EDIT_ANIMAL, { animalUuid })}
-						look="outline"
-						big
-						icon="icon-[ph--pencil-simple-bold]"
-					>
-						{t('animal.edit')}
-					</ButtonLink>
-				</div>
-			)}
-
-			<div className="lg:grid lg:grid-cols-2 lg:gap-x-12">
+			<div className="lg:grid lg:grid-cols-2 lg:gap-x-12 xl:grid-cols-[3fr_2fr]">
 				<div>
+					{desktop && animal.gender === 'Female' && <MilkBoard animal={animal} />}
 					{animal.expected.length > 0 && present && (
 						<Section title={t('animal.expected')}>
 							<div className="rows">

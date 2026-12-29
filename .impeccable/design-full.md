@@ -192,12 +192,13 @@ The root size is 106.25%, so 1rem is 17px. Sizes and spacing in rem come out sli
 
 ## Layout
 
-Phone first. One change of layout, at `lg` (1024px).
+Phone first: what a phone shows is the least that does the job. From `lg` (1024px) the same screens use the room to tell more, never to ask for more; `xl` (1280px) only adds columns. What a phone does not need it does not load: `useDesktop()`.
 
-- **Width:** `Page` gives a 42rem column (`max-w-2xl`), or 64rem (`wide`) for screens with two columns on a computer.
+- **Width:** `Page` gives a 42rem column (`max-w-2xl`), or 64rem (`wide`, 80rem from `xl`) for screens with columns on a computer.
 - **Gutter:** 18px on the phone, 2rem from `lg`.
-- **Two columns:** `lg:grid-cols-2 lg:gap-x-12`, on Today, Dates, Animals and one animal.
-- **Navigation:** five items along the bottom on a phone; a 16rem column on the left from `lg`, with every destination.
+- **Columns:** Today (milk board, buttons and herd; then attention, tasks and dates), Milk, Tasks, Dates and one animal. Animals is a table that sorts by any heading (`HerdTable`), rows on a phone.
+- **Dates:** from `xl` each day says what it has; below, a yellow mark.
+- **Navigation:** five items along the bottom on a phone; a 16rem column on the left from `lg`, with every destination in two groups: every day, and the farm. Animals and Tasks carry the number of what is waiting.
 - **Save bar:** fixed at the bottom, over the navigation. `Page` leaves room for it when `footer` is passed.
 - **Rhythm:** 2rem before a section, 1.25rem between fields, 0.75rem between stacked buttons.
 - **Safe areas:** header, bars, dialogs and toasts respect `env(safe-area-inset-*)`.
@@ -255,6 +256,9 @@ Every signed-in screen is a `<Page>`. Screens on the navigation get the voice an
 ### Navigation
 
 Dark bar, icon with its word. The active item is yellow with the filled icon on a phone, and a yellow block on a computer.
+
+### Milk board (computers)
+Milk day by day in yellow columns on a black board (`Board`, `MilkChart`), in both themes: yellow cannot be read on white. Grey is what could not be sold, the dashed line the average, and today does not count for it. One board per screen. Its numbers are also in the list beside it or one link away.
 
 ### Milking list
 

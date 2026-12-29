@@ -9,9 +9,11 @@ import { AppRoutes } from '@/config/routes'
 import { useIsOwner, useSession } from '@/store/useSession'
 import { useUi } from '@/store/useUi'
 
-import { useFarm } from '@/api/hooks'
+import { useFarm, useToday } from '@/api/hooks'
 import { watchNotices } from '@/api/notices'
 
+import { today } from '@/lib/format'
+import { useDesktop } from '@/lib/useDesktop'
 import { Unsent } from './Unsent'
 import { Icon } from './ui'
 
@@ -39,12 +41,27 @@ const OfflineBar = () => {
 	)
 }
 
+/** What is waiting behind an item of the side menu. */
+const Pending = ({ of }: { of: 'attention' | 'tasks' }) => {
+	const { t } = useTranslation()
+	const summary = useToday(today()).data
+	const count = summary?.[of].filter((item) => !('status' in item) || item.status !== 'done').length
+	if (!count) return null
+	return (
+		<span className="big-number ml-auto text-2xl">
+			{count}
+			<span className="sr-only"> {t(`nav.pending.${of}`)}</span>
+		</span>
+	)
+}
+
 /** One bar for both sizes: five items along the bottom of a phone, all of them down the side of a computer. */
 const Navigation = () => {
 	const { t } = useTranslation()
 	const isOwner = useIsOwner()
 	const isAdmin = useSession(({ user }) => user?.role === 'admin')
 	const farmName = useFarm().data?.farm.name
+	const desktop = useDesktop()
 
 	const items = [
 		{
@@ -58,12 +75,14 @@ const Navigation = () => {
 			label: t('nav.animals'),
 			icon: 'icon-[ph--cow-bold]',
 			on: 'icon-[ph--cow-fill]',
+			pending: 'attention' as const,
 		},
 		{
 			to: AppRoutes.TASKS,
 			label: t('nav.tasks'),
 			icon: 'icon-[ph--check-square-bold]',
 			on: 'icon-[ph--check-square-fill]',
+			pending: 'tasks' as const,
 		},
 		{
 			to: AppRoutes.CALENDAR,
@@ -84,6 +103,7 @@ const Navigation = () => {
 			icon: 'icon-[ph--drop-bold]',
 			on: 'icon-[ph--drop-fill]',
 			only: 'desk',
+			endsGroup: true,
 		},
 		{
 			to: AppRoutes.EMPLOYEES,
@@ -142,13 +162,14 @@ const Navigation = () => {
 				{farmName ?? t('app.name')}
 			</p>
 			<ul className="mx-auto flex max-w-2xl lg:block lg:space-y-1">
-				{items.map(({ to, label, icon, on, only }) => (
+				{items.map(({ to, label, icon, on, only, pending, endsGroup }) => (
 					<li
 						key={to}
 						className={clsx(
 							'flex-1',
 							only === 'phone' && 'lg:hidden',
-							only === 'desk' && 'hidden lg:block'
+							only === 'desk' && 'hidden lg:block',
+							endsGroup && 'lg:mb-4 lg:border-b lg:border-on-bar-muted/30 lg:pb-4'
 						)}
 					>
 						<NavLink
@@ -165,6 +186,7 @@ const Navigation = () => {
 								<>
 									<Icon icon={isActive ? on : icon} className="size-7 lg:size-6" />
 									{label}
+									{desktop && pending && <Pending of={pending} />}
 								</>
 							)}
 						</NavLink>
