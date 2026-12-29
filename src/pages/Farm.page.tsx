@@ -1,0 +1,163 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router-dom'
+import { z } from 'zod'
+
+import { AppRoutes } from '@/config/routes'
+
+import { useSession } from '@/store/useSession'
+
+import { useAnimals, useFarm, useSave } from '@/api/hooks'
+
+import { TextField } from '@/components/fields'
+import { LoadedPage, Page, SaveButton } from '@/components/Page'
+import { Choice } from '@/components/ui'
+
+import i18n from '@/i18n'
+import { required, text } from '@/lib/schema'
+import type { Farm } from '@/types'
+import { Facts } from './Animal.page'
+
+const schema = z.object({
+	name: required(100),
+	address: text(200),
+	liquidUnit: z.enum(['L', 'Gal']),
+	weightUnit: z.enum(['Kg', 'P']),
+	temperatureUnit: z.enum(['°C', '°F']),
+	language: z.enum(['spa', 'eng']),
+})
+
+/** Also creates one: that is what the admin's "new farm" opens. */
+export const FarmForm = ({ farm, inUse }: { farm?: Farm; inUse?: boolean }) => {
+	const { t } = useTranslation()
+	const navigate = useNavigate()
+	const { save, saveNow, saving } = useSave()
+	const {
+		register,
+		handleSubmit,
+		watch,
+		setValue,
+		formState: { errors },
+	} = useForm({
+		resolver: zodResolver(schema),
+		defaultValues: {
+			name: farm?.name ?? '',
+			address: farm?.address ?? '',
+			liquidUnit: farm?.liquidUnit ?? 'L',
+			weightUnit: farm?.weightUnit ?? 'Kg',
+			temperatureUnit: farm?.temperatureUnit ?? '°C',
+			language: farm?.language ?? (i18n.language as Farm['language']),
+		},
+	})
+	const back = farm ? AppRoutes.MORE : AppRoutes.FARMS
+
+	const submit = handleSubmit(async ({ liquidUnit, weightUnit, temperatureUnit, ...values }) => {
+		const request = {
+			fn: 'farms',
+			operation: 'upsertFarm',
+			params: {
+				farm: {
+					...(farm && { uuid: farm.uuid }),
+					...values,
+					...(!inUse && { liquidUnit, weightUnit, temperatureUnit }),
+					// Reminders go out at the farm's own hour.
+					timezone: farm?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
+				},
+			},
+		}
+		if (farm) {
+			const { ok } = await save(request, t('form.saved'))
+			if (ok) navigate(back, { replace: true })
+			return
+		}
+		const data = await saveNow<{ uuid: string }>(request)
+		if (!data) return
+		useSession.getState().setFarmUuid(data.uuid)
+		navigate(AppRoutes.TODAY, { replace: true })
+	})
+
+	return (
+		<Page
+			title={farm ? t('nav.farm') : t('farms.add')}
+			back={back}
+			onSubmit={submit}
+			footer={<SaveButton busy={saving}>{t('form.save')}</SaveButton>}
+		>
+			<div className="space-y-6">
+				<TextField label={t('farm.name')} error={errors.name?.message} {...register('name')} />
+				<TextField
+					label={t('farm.address')}
+					optional
+					error={errors.address?.message}
+					{...register('address')}
+				/>
+				{farm && inUse ? (
+					<div>
+						<Facts
+							facts={[
+								[t('farm.milkIn'), t(`farm.units.${farm.liquidUnit}`)],
+								[t('farm.weightIn'), t(`farm.units.${farm.weightUnit}`)],
+								[t('farm.temperatureIn'), farm.temperatureUnit],
+							]}
+						/>
+						<p className="mt-2 text-[0.94rem] text-muted">{t('farm.unitsFixed')}</p>
+					</div>
+				) : (
+					<>
+						<Choice
+							label={t('farm.milkIn')}
+							name="liquidUnit"
+							value={watch('liquidUnit')}
+							onChange={(value) => setValue('liquidUnit', value)}
+							options={[
+								{ value: 'L', label: t('farm.units.L') },
+								{ value: 'Gal', label: t('farm.units.Gal') },
+							]}
+						/>
+						<Choice
+							label={t('farm.weightIn')}
+							name="weightUnit"
+							value={watch('weightUnit')}
+							onChange={(value) => setValue('weightUnit', value)}
+							options={[
+								{ value: 'Kg', label: t('farm.units.Kg') },
+								{ value: 'P', label: t('farm.units.P') },
+							]}
+						/>
+						<Choice
+							label={t('farm.temperatureIn')}
+							name="temperatureUnit"
+							value={watch('temperatureUnit')}
+							onChange={(value) => setValue('temperatureUnit', value)}
+							options={[
+								{ value: '°C', label: '°C' },
+								{ value: '°F', label: '°F' },
+							]}
+						/>
+					</>
+				)}
+				<Choice
+					label={t('farm.language')}
+					name="language"
+					value={watch('language')}
+					onChange={(value) => setValue('language', value)}
+					options={[
+						{ value: 'spa', label: 'Español' },
+						{ value: 'eng', label: 'English' },
+					]}
+				/>
+			</div>
+		</Page>
+	)
+}
+
+export default function FarmPage() {
+	const { t } = useTranslation()
+	const animals = useAnimals().data
+	return (
+		<LoadedPage title={t('nav.farm')} back={AppRoutes.MORE} query={useFarm()}>
+			{({ farm }) => <FarmForm farm={farm} inUse={animals?.length !== 0} />}
+		</LoadedPage>
+	)
+}

@@ -1,1 +1,0 @@
-export { AnimalDistribution } from './AnimalDistribution'

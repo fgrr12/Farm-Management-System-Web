@@ -1,78 +1,87 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for Claude Code (claude.ai/code) in this repository.
 
 ## Commands
 
-Package manager is **pnpm** (workspace config in `pnpm-workspace.yaml`). Node >=22, pnpm >=10.
+Package manager and script runner: **Bun** (`bun.lock`). Node >= 22 runs Vite and Vitest.
 
 ```bash
-pnpm install          # install deps
+bun install
+bun run demo              # made-up farm on the local emulators, port 5173 (see below)
+bun run local             # local emulators, project of .env.local-develop
+bun run dev               # staging Firebase project (.env.develop)
+bun run prod              # production Firebase project (.env.production)
 
-# Dev servers (mode selects .env.<mode> file)
-pnpm local            # vite --mode local-develop (Firebase emulators)
-pnpm dev              # vite --mode develop (staging Firebase project)
-pnpm prod             # vite --mode production (prod Firebase project)
+bun run build:develop     # tsc + vite build
+bun run build:production
+bun run preview           # serves dist/; the only way to try the service worker
 
-# Build (runs tsc typecheck, then vite build)
-pnpm build:develop
-pnpm build:production
-pnpm preview          # preview a built app
-
-# Tests (Vitest)
-pnpm test             # watch mode
-pnpm test -- --run    # run once (CI)
-pnpm test -- --run src/pages/Animals/Animals.page.test.tsx   # single file
-pnpm test -- --run -t "test name"                            # single test by name
-
-# Lint / format (Biome)
-pnpm lint             # check + auto-fix
-pnpm lint:check       # check only (CI)
-pnpm format           # format + write
-pnpm format:check     # format check only (CI)
-
-# i18n
-pnpm i18n:scan        # scan source for new translation keys (i18next-scanner)
-pnpm i18n:format      # format public/locales with biome
-pnpm i18n             # scan + format
-
-pnpm pwa:generate     # regenerate PWA icon assets
+bun run test --run        # Vitest once; add a path or -t "name" for one test
+bun run lint              # Biome: check and fix
+bun run lint:check        # what CI runs
 ```
 
-To run the Firebase emulator suite that `pnpm local` expects (Auth :9099, Firestore :8080, Functions :5001, Storage :9199, UI :4000), run `pnpm emulators:develop` from `../API/functions` (sibling repo) first.
+`bun run test`, not `bun test`: the second one is Bun's own runner and does not read `vite.config.ts`.
 
-Environment files: `.env.local-develop`, `.env.develop`, `.env.production` (see `.env.example`). Do not invent `pnpm` scripts beyond what's in `package.json` — this repo's README documents several scripts (`dev:develop`, `test:coverage`, `build:pwa`, `analyze`, `deploy:*`) that do not currently exist; treat `package.json` as the source of truth.
+**Demo farm.** Nothing leaves the computer. In `../API/functions`: `bun run emulators:demo`, then
+`bun run seed:demo` in another terminal (it lists the users and holds their password), then
+`bun run demo` here.
+
+## Who uses it
+
+Cowboys and farm owners, many with little practice with technology, on a phone, in the sun, with
+gloves or wet hands and poor signal. `PRODUCT.md` says who they are and `DESIGN.md` how it looks.
+Read both before changing a screen. In short: one main action per screen, big targets, farm words
+("ordeño", "ya no está en la finca"), never a technical term, and nothing that only works with signal
+if it can wait.
 
 ## Architecture
 
-React 19 + TypeScript + Vite 8 (Rolldown) PWA. Firebase (Auth, Firestore, Storage, Functions, FCM) is the only backend — there is no REST API of its own, everything goes through Firebase Cloud Functions.
+React 19 + TypeScript + Vite PWA. Firebase is the only backend, through one Cloud Function per
+domain; the web never writes to Firestore.
 
-**Data flow is unidirectional and layered:** `pages/` → `hooks/` → `services/` → Firebase. Components never call Firebase directly; business logic lives in `services/` and `store/`, not in components or pages.
+- **`src/api/`** — `client.ts`: `call({ fn, operation, params })`, the query client and the offline
+  queue. `hooks.ts`: one query hook per screen need, and `useSave()`. `session.ts`: sign in, sign out,
+  profile. `notices.ts`: live notifications and push.
+- **`src/store/`** — `useSession` (user and farm, kept on the phone), `useUnsent` (writes the backend
+  refused, kept on the phone) and `useUi` (message, question,
+  voice, unread notices). Server data lives in TanStack Query, never in a store.
+- **`src/components/`** — `Page` / `LoadedPage` (header, back, save bar, loading and error), `fields`
+  (inputs), `ui` (buttons, rows, choices), `EarTag`, `AnimalPicker`, `Shell` (navigation).
+- **`src/pages/`** — one file per route, `.page.tsx`. Routes in `config/routes.ts`; who may enter in
+  `App.tsx`.
+- **`src/lib/`** — dates, numbers, milking drafts, schemas. The logic worth testing is here.
+- **`src/locales/{spa,eng}.json`** — every text. Keys are type-checked against `spa.json`.
 
-- **`services/`** (one folder per domain, e.g. `services/animals/`) — every call goes through the `callableFireFunction<TResponse, TRequest>('functionName', { operation: 'operationName', ...params })` wrapper, which injects the user's language for server-side i18n. All Cloud Functions are invoked by name + `operation` string, not by separate HTTP endpoints.
-- **`store/`** — 4 Zustand stores: `useAppStore` (in-memory UI state: loading, toast, modal, header title), `useUserStore` (session, persisted to sessionStorage), `useFarmStore` (farm/taxDetails/species/breeds bulk data, persisted to sessionStorage, loaded via `loadFarmData`/`loadFarmDataPublic`), `useNotificationStore` (in-memory).
-- **`hooks/queries/`** — TanStack React Query hooks wrapping services for server-state caching/persistence.
-- **`hooks/forms/`** — one hook per entity (`useAnimalForm`, `useTaxDetailsForm`, etc.), all built on `react-hook-form` + `@hookform/resolvers/zod` against a schema in `src/schemas/`.
-- **`components/business/`** vs **`components/ui/`** — domain components (Animal, Dashboard, Tasks, MyAccount, RelatedAnimals...) vs generic/reusable ones (Button, TextField, Select...). `components/layout/` holds shell pieces (Navbar, Sidebar, Modal, DatePicker, SEO). `components/pwa/` and `components/notifications/` are self-contained subsystems (install/update prompts; FCM token + toast).
-- **`pages/`** — route-level components, always suffixed `.page.tsx`, routed via `AppRoutes` enum in `src/config/constants/routes.ts`. Auth/role gating is done by a `PrivateRoute` wrapper (some routes are `owner`/`admin`-restricted, e.g. `/employees`, `/tax-details`; the public animal profile at `/animals/:animalUuid` is reachable without auth).
-- **`types/`** — one ambient `.d.ts` per entity; **`schemas/`** — one Zod 4 schema per entity, paired 1:1 with the form hooks.
+### Writing
 
-**Auth flow:** `onAuthStateChanged` fires on mount → `UserService.getUser(uid)` → `useUserStore.setUser` → if not admin, `useFarmStore.loadFarmData(farmUuid, role)` → i18n language set from user prefs → `PrivateRoute` enforces auth + role.
+Always `const { save, saveNow, saving } = useSave()`:
 
-**Firebase config** (`src/config/firebaseConfig.ts`): two app instances — `app` (main) and `signUpApp` (creates new users without signing the current user out). Emulator connections wire up automatically in local-develop mode. FCM messaging only initializes in supporting browsers.
+- `save(call, message)` for almost everything. With no signal (or one so poor that nothing gets
+  through) it is queued on the phone, survives closing the app and is sent in order later. Each write
+  carries a `requestId`, and the backend does each number once, so repeating is safe.
+  If the backend refuses it once the person has moved on, it stays in `useUnsent` (the red bar) to be
+  sent again, corrected or deleted.
+- `saveNow(call)` only when the answer is needed to go on (a new worker's password). Never queued.
 
-**PWA:** `injectManifest` strategy with a hand-written service worker at `src/sw.ts` (Workbox precaching/routing), auto-update via `PWAUpdatePrompt`, manual install via `PWAInstallPrompt`.
+Send only what changed, with the `uuid`. A new animal takes its `uuid` from the phone (`isNew: true`), and
+when a write is `queued`, `keepAnimal()` shows it meanwhile.
 
-**Bundling:** manual Rolldown chunks in `vite.config.ts` split by vendor (react, firebase, gsap, i18n, ui, date, router, state) — when adding a new heavy dependency, consider whether it needs its own `manualChunks` bucket.
+Never invalidate by hand: a successful write refreshes everything.
 
-**Styling:** TailwindCSS 4 (CSS-first config, `@import "tailwindcss"` in `src/index.css`) + DaisyUI 5 (`@plugin "daisyui"`) for components, UnoCSS for icons only. Dark mode via `@variant dark` + `data-theme="dark"`. Custom utilities (animations, scrollbar hiding, 3D flip-card `perspective`/`transform-style-3d`/`backface-hidden`/`rotate-y-180`/`backface-back`) live in `@layer utilities` in `index.css`.
+### Service worker
 
-**3D transforms must be driven by these classes, never by React inline styles.** React does not emit `-webkit-` prefixes, so an inline `transformStyle: 'preserve-3d'` or `backfaceVisibility: 'hidden'` silently does nothing on mobile Safari — and an inline `transform` also overrides the class, taking the prefixed version with it. When `preserve-3d` fails to apply, the container flattens, `backface-visibility` stops having any effect (there is no 3D context left), and both faces of a flip card render on top of each other as an unreadable overlap. Use `transform-style-3d` on the rotating container, `backface-hidden` on both faces, and `backface-back` on the reverse face; `backface-hidden` also pins each face to its own compositing layer, which mobile Safari needs when a face contains `filter`/`opacity` descendants (e.g. `blur-2xl` decorations) that would otherwise flatten the context.
+`src/sw.ts`, `injectManifest`. Opens every screen offline and shows push. New versions wait until the
+person accepts, except once, coming from the version before the redesign (see the comment there).
 
-**i18n:** i18next + react-i18next, default language `spa`, namespaces per-feature under `public/locales/{eng,spa}/`. Never hardcode user-facing text; add keys to both languages and run `pnpm i18n:scan`.
+### Styles
+
+Tailwind 4, tokens in `src/index.css`. Icons: Phosphor through `@iconify/tailwind4`
+(`icon-[ph--cow-bold]`). No component library. Oldest browsers: Chrome 111 and Safari 16.4.
 
 ## Conventions
 
-- Tabs for indentation, single quotes, 100-char line limit, imports organized by Biome.
-- `@/` path alias maps to `src/`.
-- Page components: PascalCase, `.page.tsx` suffix.
+- Tabs, single quotes, no semicolons, 100 columns; Biome sorts the imports.
+- `@/` is `src/`. Pages end in `.page.tsx`.
+- No text in the code: add the key to both files in `src/locales/`.

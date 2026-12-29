@@ -23,59 +23,22 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          version: 11
-          run_install: false
-
-      - name: Get pnpm store directory
-        shell: bash
-        run: |
-          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
-
-      - name: Setup pnpm cache
-        uses: actions/cache@v4
-        with:
-          path: ${{ env.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml', '**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-store-
+          bun-version: '1.5.0'
 
       - name: Instalar dependencias
-        run: |
-          if [ -f "pnpm-lock.yaml" ]; then
-            echo "📦 Usando pnpm-lock.yaml existente"
-            pnpm install --frozen-lockfile
-          elif [ -f "package-lock.json" ]; then
-            echo "🔄 Migrando de npm a pnpm y generando pnpm-lock.yaml"
-            pnpm install --no-frozen-lockfile
-          else
-            echo "📦 Instalando dependencias sin lockfile"
-            pnpm install --no-frozen-lockfile
-          fi
+        run: bun install --frozen-lockfile
 
       - name: Verificar calidad del código
         run: |
-          pnpm lint:check
-          pnpm format:check
+          bun run lint:check
 
       - name: Ejecutar tests
-        run: pnpm test
-
-      - name: Commit pnpm-lock.yaml si es nuevo
-        if: ${{ !hashFiles('pnpm-lock.yaml') }}
-        run: |
-          if [ -f "pnpm-lock.yaml" ]; then
-            echo "📝 Nuevo pnpm-lock.yaml generado, committeando..."
-            git config --local user.email "action@github.com"
-            git config --local user.name "GitHub Action"
-            git add pnpm-lock.yaml
-            git commit -m "chore: add pnpm-lock.yaml [skip ci]" || echo "No changes to commit"
-            git push || echo "Nothing to push"
-          fi
+        run: bun run test --run
 
       - name: Crear archivo .env
         run: |
@@ -94,10 +57,10 @@ jobs:
         run: |
           if [ "${{ env.IS_PROD }}" = "true" ]; then
             echo "🚀 Building para PRODUCCIÓN"
-            pnpm build:production
+            bun run build:production
           else
             echo "🔧 Building para DESARROLLO"
-            pnpm build:develop
+            bun run build:develop
           fi
 
       - name: Debug información del deploy

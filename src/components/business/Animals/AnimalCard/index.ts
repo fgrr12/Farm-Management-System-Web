@@ -1,1 +1,0 @@
-export * from './AnimalCard.component'
