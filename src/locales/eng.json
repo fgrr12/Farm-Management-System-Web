@@ -31,6 +31,7 @@
 		"deleted": "Deleted"
 	},
 	"errors": {
+		"births": "Type a whole number, from 0 to 30",
 		"required": "This is missing",
 		"tooLong": "Too long, please shorten it",
 		"email": "That email is not written correctly",
@@ -287,7 +288,6 @@
 		"noHealth": "Nothing written down.",
 		"milk": "Milk",
 		"noMilk": "No milkings written down.",
-		"seeAll": "See all ({{count}})",
 		"photoOf": "Photo of {{number}}",
 		"data": "Details",
 		"family": "Family",
@@ -315,9 +315,9 @@
 			"origin": "Where it came from",
 			"weight": "Weight",
 			"photo": "Photo",
-			"officialId": "Official tag (SENASA)"
+			"officialId": "Official tag (SENASA)",
+			"earlierBirths": "Births not written down"
 		},
-		"seeAllMilk": "See every milking",
 		"expects": {
 			"birth": "Calving",
 			"drying": "Dry her off",
@@ -326,6 +326,7 @@
 		"wasExpected": "Was expected {{date}}",
 		"bornHere": "Born on the farm",
 		"calfOf": "Calf of {{number}}",
+		"earlierBirthsHint": "The ones she had before using the app",
 		"officialIdHint": "The 15 digits of the yellow tag, or only the last 9",
 		"noMeatUntil": "Do not send to slaughter. Last day: {{date}}",
 		"tagDamaged": "Lost or damaged its official tag",
@@ -334,6 +335,45 @@
 		"tagAccept": "Add the task",
 		"tagTask": "Tell SENASA that animal {{number}} lost or damaged its tag",
 		"tagTaskMore": "Only someone authorized by SENASA can replace it. Official number: {{officialId}}"
+	},
+	"history": {
+		"title": "In short",
+		"ago": "{{age}} ago",
+		"births_one": "1 birth",
+		"births_other": "{{count}} births",
+		"noBirths": "No births written down",
+		"lastBirth": "the last one {{when}}",
+		"apart": "{{months}} between births",
+		"calves_one": "1 calf",
+		"calves_other": "{{count}} calves",
+		"sick_one": "Has been sick once",
+		"sick_other": "Has been sick {{count}} times",
+		"medicine_one": "Was given medicine once",
+		"medicine_other": "Was given medicine {{count}} times",
+		"lastTime": "the last time {{when}}",
+		"health": "Health of {{number}}",
+		"milk": "Milk of {{number}}",
+		"calvesOf": "Calves of {{number}}",
+		"calvesTitle": "Calves",
+		"show": "What to see",
+		"noDate": "No date",
+		"calf_one": "Calf: {{numbers}}",
+		"calf_other": "Calves: {{numbers}}",
+		"earlier_one": "And 1 more birth not written down.",
+		"earlier_other": "And {{count}} more births not written down.",
+		"latestMilk": "With no signal only the newest milkings show.",
+		"allHealth": "See all health notes ({{count}})",
+		"allMilk": "See the milkings",
+		"allCalves": "See the {{count}} calves",
+		"filter": {
+			"all": "All",
+			"births": "Births",
+			"medicines": "Medicines",
+			"vaccines": "Vaccines",
+			"dewormings": "Deworming",
+			"sick": "Sickness"
+		},
+		"perDay": "{{amount}} a day"
 	},
 	"leave": {
 		"title": "No longer on the farm",

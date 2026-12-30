@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { type ComponentProps, type ReactNode, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 import { AppRoutes } from '@/config/routes'
 
@@ -43,6 +43,12 @@ const MainTools = () => {
 	)
 }
 
+/** Where the person came from, or `to` if the app was opened right here. */
+export const useGoBack = (to = '') => {
+	const navigate = useNavigate()
+	return () => (window.history.state?.idx > 0 ? navigate(-1) : navigate(to, { replace: true }))
+}
+
 /**
  * A screen. Main screens (the ones on the bar) show the voice and notice buttons; the rest pass
  * `back`, the place to go when there is no history. `footer` is the black bar with the save button.
@@ -67,8 +73,7 @@ export const Page = ({
 	children: ReactNode
 }) => {
 	const { t } = useTranslation()
-	const navigate = useNavigate()
-	const { key } = useLocation()
+	const goBack = useGoBack(back)
 	const signedIn = useSession(({ user }) => user !== null)
 	const width = wide ? 'max-w-5xl xl:max-w-7xl' : 'max-w-2xl'
 
@@ -122,7 +127,7 @@ export const Page = ({
 							type="button"
 							className={clsx(headerButton, '-ml-2')}
 							aria-label={t('actions.back')}
-							onClick={() => (key === 'default' ? navigate(back) : navigate(-1))}
+							onClick={goBack}
 						>
 							<Icon icon="icon-[ph--arrow-left-bold]" className="size-7" />
 						</button>

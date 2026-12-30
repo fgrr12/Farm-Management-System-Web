@@ -50,6 +50,10 @@ const schema = z
 		color: text(),
 		origin: text(200),
 		weight: decimal(10_000),
+		earlierBirths: decimal(10_000).refine(
+			(value) => Number.isInteger(value ?? 0) && (value ?? 0) <= 30,
+			'errors.births'
+		),
 	})
 	.superRefine((data, context) => {
 		const need = (path: 'newSpecies' | 'newBreed' | 'breedUuid') =>
@@ -94,6 +98,7 @@ const Form = ({ animal, farmData }: { animal?: AnimalDetails; farmData: FarmData
 		origin: animal?.origin ?? (mother ? t('animal.bornHere') : ''),
 		// Stored as 0 when nobody knows it.
 		weight: toInput(animal?.weight || null),
+		earlierBirths: toInput(animal?.earlierBirths),
 	}
 	const {
 		register,
@@ -178,7 +183,12 @@ const Form = ({ animal, farmData }: { animal?: AnimalDetails; farmData: FarmData
 		}
 
 		const typed = { ...values, weight: weight ?? 0, picture }
-		const before = { ...start, weight: animal?.weight ?? 0, picture: animal?.picture ?? '' }
+		const before = {
+			...start,
+			weight: animal?.weight ?? 0,
+			earlierBirths: animal?.earlierBirths ?? null,
+			picture: animal?.picture ?? '',
+		}
 		const changes = animal
 			? {
 					uuid: animal.uuid,
@@ -324,7 +334,13 @@ const Form = ({ animal, farmData }: { animal?: AnimalDetails; farmData: FarmData
 
 				<MoreFields
 					title={t('form.more')}
-					open={!!animal || !!errors.weight || !!errors.purchaseDate || !!errors.officialId}
+					open={
+						!!animal ||
+						!!errors.weight ||
+						!!errors.earlierBirths ||
+						!!errors.purchaseDate ||
+						!!errors.officialId
+					}
 				>
 					<TextField
 						label={t('animal.fields.officialId')}
@@ -342,6 +358,15 @@ const Form = ({ animal, farmData }: { animal?: AnimalDetails; farmData: FarmData
 						error={errors.weight?.message}
 						{...register('weight')}
 					/>
+					{watch('gender') === 'Female' && (
+						<NumberField
+							label={t('animal.fields.earlierBirths')}
+							hint={t('animal.earlierBirthsHint')}
+							optional
+							error={errors.earlierBirths?.message}
+							{...register('earlierBirths')}
+						/>
+					)}
 					<TextField label={t('animal.fields.color')} optional {...register('color')} />
 					<TextField
 						label={t('animal.fields.origin')}

@@ -47,10 +47,12 @@ export const dayInMonth = (date: string): string =>
 
 export const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
 
-export const ageOf = (birthDate: string): string => {
-	const months = dayjs().diff(birthDate, 'month')
+/** Of one that is gone, `until` is the day it left. */
+export const ageOf = (birthDate: string, until?: string | null): string => {
+	const last = dayjs(until || undefined)
+	const months = last.diff(birthDate, 'month')
 	if (months < 1) {
-		return i18n.t('age.days', { count: Math.max(dayjs().diff(birthDate, 'day'), 0) })
+		return i18n.t('age.days', { count: Math.max(last.diff(birthDate, 'day'), 0) })
 	}
 	if (months < 24) return i18n.t('age.months', { count: months })
 	return i18n.t('age.years', { count: Math.floor(months / 12) })

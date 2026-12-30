@@ -7,11 +7,11 @@ import { AppRoutes } from '@/config/routes'
 
 import { useFarm } from '@/api/hooks'
 
-import { ageOf, capitalize, formatNumber, isOnFarm, weightUnit } from '@/lib/format'
-import { isUnwell } from '@/lib/health'
+import { ageOf, capitalize, formatNumber, weightUnit } from '@/lib/format'
 import { type HerdOrder, inOrder } from '@/lib/herd'
 import type { Animal } from '@/types'
 import { EarTag } from './EarTag'
+import { useHowItIs } from './StatusText'
 import { Icon } from './ui'
 
 const COLUMNS: (HerdOrder | 'officialId')[] = [
@@ -28,20 +28,22 @@ const COLUMNS: (HerdOrder | 'officialId')[] = [
 export const HerdTable = ({
 	animals,
 	breedOf,
-	statusText,
 }: {
 	animals: Animal[]
 	breedOf: (animal: Animal) => string
-	statusText: (animal: Animal) => string
 }) => {
 	const { t } = useTranslation()
 	const navigate = useNavigate()
 	const farm = useFarm().data?.farm
+	const howItIs = useHowItIs()
 	const [{ by, down }, setOrder] = useState<{ by: HerdOrder; down: boolean }>({
 		by: 'number',
 		down: false,
 	})
-	const sorted = inOrder(animals, by, down, { breed: breedOf, status: statusText })
+	const sorted = inOrder(animals, by, down, {
+		breed: breedOf,
+		status: (animal) => howItIs(animal).words,
+	})
 
 	return (
 		<table className="mt-4 w-full text-left">
@@ -90,7 +92,7 @@ export const HerdTable = ({
 			<tbody>
 				{sorted.map((animal) => {
 					const page = generatePath(AppRoutes.ANIMAL, { animalUuid: animal.uuid })
-					const present = isOnFarm(animal)
+					const { look, words } = howItIs(animal)
 					return (
 						// The link in the first cell is for the keyboard; the mouse can use the whole line.
 						<tr
@@ -106,7 +108,7 @@ export const HerdTable = ({
 									aria-label={t('animal.title', { number: animal.animalId })}
 									className="inline-block rounded-lg"
 								>
-									<EarTag number={animal.animalId} size={46} gone={!present} />
+									<EarTag number={animal.animalId} size={46} look={look} />
 								</Link>
 							</th>
 							<td className="px-3 font-bold">{breedOf(animal)}</td>
@@ -116,14 +118,7 @@ export const HerdTable = ({
 								{animal.weight > 0 && `${formatNumber(animal.weight)} ${weightUnit(farm)}`}
 							</td>
 							<td className="px-3 tabular-nums">{animal.officialId}</td>
-							<td
-								className={clsx(
-									'px-3',
-									present && isUnwell(animal.healthStatus) && 'font-bold text-bad'
-								)}
-							>
-								{statusText(animal)}
-							</td>
+							<td className={clsx('px-3', look === 'bad' && 'font-bold text-bad')}>{words}</td>
 						</tr>
 					)
 				})}

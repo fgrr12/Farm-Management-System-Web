@@ -24,6 +24,7 @@ import {
 	isOnFarm,
 	today,
 } from '@/lib/format'
+import { lookOf } from '@/lib/health'
 import { withoutOfficialTag } from '@/lib/herd'
 import { useDesktop } from '@/lib/useDesktop'
 import type { AttentionItem, TodaySummary } from '@/types'
@@ -35,12 +36,13 @@ const Attention = ({ item }: { item: AttentionItem }) => {
 	const status = t(`status.${healthStatus}`, { context: gender === 'Male' ? 'male' : undefined })
 	const isSick = !['healthy', 'withdrawal', 'unknown'].includes(healthStatus)
 	const until = withdrawalEndDate ? friendlyDate(withdrawalEndDate) : null
+	const tag = <EarTag number={item.animalId} look={lookOf(healthStatus, !!until)} />
 
 	if (!isSick) {
 		return (
 			<Row
 				to={generatePath(AppRoutes.ANIMAL, { animalUuid: item.animalUuid })}
-				lead={<EarTag number={item.animalId} />}
+				lead={tag}
 				title={t('today.noMilkSale')}
 				detail={until && t('today.until', { date: until })}
 			/>
@@ -50,7 +52,7 @@ const Attention = ({ item }: { item: AttentionItem }) => {
 	return (
 		<Row
 			to={generatePath(AppRoutes.ANIMAL, { animalUuid: item.animalUuid })}
-			lead={<EarTag number={item.animalId} />}
+			lead={tag}
 			title={item.reason || status}
 			bad={healthStatus !== 'treatment'}
 			detail={

@@ -93,6 +93,8 @@ export interface Animal {
 	/** Parents from outside are only a name. */
 	motherName?: string | null
 	fatherName?: string | null
+	/** Births nobody wrote down, most from before the app. */
+	earlierBirths?: number | null
 }
 
 export interface AnimalDetails extends Animal {
@@ -141,6 +143,8 @@ export interface HealthRecord {
 	meatWithdrawalEndDate?: string | null
 	batchNumber?: string | null
 	manufacturer?: string | null
+	/** How it was that day. Notes from before 2027 do not say. */
+	healthStatus?: HealthStatus | null
 }
 
 export interface MilkRecord {

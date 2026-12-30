@@ -223,7 +223,7 @@ Flat. Depth comes from solid colour (header, bar, panel) and from outlines. The 
 
 ### Ear tag (signature)
 
-`<EarTag number size gone />`. 58px in lists, 84px at the top of a form about one animal, 112px on the animal's own screen. The number shrinks by itself to fit. `gone` turns it grey for an animal that is sold or dead; say so in words too.
+`<EarTag number size look />`. 58px in lists, 84px at the top of a form about one animal, 112px on the animal's own screen. The number shrinks by itself to fit. `look` comes from `useHowItIs`, with the words that go beside it: none is yellow (well), `care` blue (in treatment, or its milk cannot be sold), `bad` red (sick), `gone` grey (sold, dead or lost). Yellow now says something, so pass it for every known animal. The public page is always yellow.
 
 ### Page
 

@@ -7,6 +7,7 @@ import { useAnimals } from '@/api/hooks'
 import { capitalize, eventNumber, eventTitle, friendlyDate } from '@/lib/format'
 import type { CalendarEvent } from '@/types'
 import { EarTag } from './EarTag'
+import { useHowItIs } from './StatusText'
 import { Icon, Row } from './ui'
 
 export const EVENT_ICONS: Record<CalendarEvent['type'], string> = {
@@ -35,6 +36,7 @@ export const doseOf = ({ medication, dosage }: CalendarEvent): string =>
 
 export const EventRow = ({ event, hideDate }: { event: CalendarEvent; hideDate?: boolean }) => {
 	const animal = useEventAnimal(event)
+	const howItIs = useHowItIs()
 	const done = event.status === 'completed'
 
 	return (
@@ -42,7 +44,7 @@ export const EventRow = ({ event, hideDate }: { event: CalendarEvent; hideDate?:
 			to={generatePath(AppRoutes.EDIT_EVENT, { eventUuid: event.uuid })}
 			lead={
 				animal && !done ? (
-					<EarTag number={animal.animalId} />
+					<EarTag number={animal.animalId} look={howItIs(animal).look} />
 				) : (
 					<Icon
 						icon={done ? 'icon-[ph--check-circle-bold]' : EVENT_ICONS[event.type]}

@@ -18,6 +18,9 @@ export const AppRoutes = {
 	ADD_HEALTH_RECORD: '/animals/:animalUuid/add-health-record',
 	EDIT_HEALTH_RECORD: '/animals/:animalUuid/edit-health-record/:recordUuid',
 	EDIT_MILK_RECORD: '/animals/:animalUuid/edit-production-record/:recordUuid',
+	HEALTH_HISTORY: '/animals/:animalUuid/health',
+	MILK_HISTORY: '/animals/:animalUuid/milk',
+	CALVES: '/animals/:animalUuid/calves',
 	FAMILY: '/animals/:animalUuid/related-animals',
 
 	TASKS: '/tasks',

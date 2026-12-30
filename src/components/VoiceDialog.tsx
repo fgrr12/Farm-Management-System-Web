@@ -7,7 +7,7 @@ import { call, errorMessage } from '@/api/client'
 import { useAnimals, useFarm, useSave } from '@/api/hooks'
 
 import { capitalize, formatNumber, friendlyDate, weightUnit } from '@/lib/format'
-import { HEALTH_ICONS, timesPerDayText } from '@/lib/health'
+import { HEALTH_ICONS, type TagLook, timesPerDayText } from '@/lib/health'
 import {
 	aboutOf,
 	type Entry,
@@ -20,6 +20,7 @@ import {
 } from '@/lib/voice'
 import { Dialog } from './Dialog'
 import { EarTag } from './EarTag'
+import { useHowItIs } from './StatusText'
 import { Button, Icon } from './ui'
 
 const MAX_SECONDS = 60
@@ -69,7 +70,7 @@ const EntryRow = ({
 	detail: string
 	/** Where there is no one animal to show. */
 	icon: string
-	tags: { uuid: string; number: string }[]
+	tags: { uuid: string; number: string; look?: TagLook }[]
 	unknown: boolean
 	onRemove: () => void
 	onRemoveOne: (uuid: string) => void
@@ -80,7 +81,7 @@ const EntryRow = ({
 		<li className="py-2">
 			<div className="flex min-h-[58px] items-center gap-3.5">
 				{only ? (
-					<EarTag number={only.number} gone={unknown} />
+					<EarTag number={only.number} look={unknown ? 'gone' : only.look} />
 				) : (
 					<span className="grid w-[58px] shrink-0 place-items-center">
 						<Icon icon={icon} className="size-8" />
@@ -106,7 +107,7 @@ const EntryRow = ({
 				<>
 					<p className="mt-1 text-[0.94rem] text-muted">{t('voice.tapToRemove')}</p>
 					<ul className="mt-2 mb-1 flex flex-wrap gap-2">
-						{tags.map(({ uuid, number }) => (
+						{tags.map(({ uuid, number, look }) => (
 							<li key={uuid}>
 								<button
 									type="button"
@@ -114,7 +115,7 @@ const EntryRow = ({
 									className="block rounded-lg hover:opacity-80"
 									onClick={() => onRemoveOne(uuid)}
 								>
-									<EarTag number={number} size={50} />
+									<EarTag number={number} size={50} look={look} />
 								</button>
 							</li>
 						))}
@@ -130,6 +131,7 @@ export default function VoiceDialog() {
 	const { t } = useTranslation()
 	const { save, saving } = useSave()
 	const animals = useAnimals().data
+	const howItIs = useHowItIs()
 	const farm = useFarm().data
 	const unit = farm?.farm.liquidUnit ?? 'L'
 	const [step, setStep] = useState<Step>({ name: 'ready' })
@@ -485,7 +487,14 @@ export default function VoiceDialog() {
 								key={step.items.indexOf(entry.items[0])}
 								{...describe(entry)}
 								icon={iconOf(entry.items[0])}
-								tags={entry.animals.map((uuid) => ({ uuid, number: numberOf(uuid) ?? uuid }))}
+								tags={entry.animals.map((uuid) => {
+									const animal = animals?.find((other) => other.uuid === uuid)
+									return {
+										uuid,
+										number: numberOf(uuid) ?? uuid,
+										look: animal && howItIs(animal).look,
+									}
+								})}
 								unknown={entry.items.some(isUnknown)}
 								onRemove={() => remove(entry.items)}
 								onRemoveOne={(uuid) => remove(ofAnimal(entry, uuid))}

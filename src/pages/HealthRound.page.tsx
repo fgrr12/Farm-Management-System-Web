@@ -14,6 +14,7 @@ import { SearchBox, useAnimalSearch } from '@/components/AnimalPicker'
 import { EarTag } from '@/components/EarTag'
 import { MoreFields, NumberField, TextField } from '@/components/fields'
 import { Page, SaveButton } from '@/components/Page'
+import { useHowItIs } from '@/components/StatusText'
 import { CheckBox, Choice, chipClass, Loaded } from '@/components/ui'
 
 import { ageOf, isOnFarm, parseDecimal, today } from '@/lib/format'
@@ -38,6 +39,7 @@ const Herd = ({
 }) => {
 	const { t } = useTranslation()
 	const { text, setText, found, breedOf } = useAnimalSearch(animals)
+	const howItIs = useHowItIs()
 
 	const toggle = (uuid: string, on: boolean) => {
 		const next = new Set(chosen)
@@ -83,14 +85,19 @@ const Herd = ({
 							onChange={(on) => toggle(animal.uuid, on)}
 							label={t('animal.title', { number: animal.animalId })}
 						>
-							<EarTag number={animal.animalId} />
+							<EarTag number={animal.animalId} look={howItIs(animal).look} />
 							<span className="flex-1">
 								<span className="block font-bold">
 									{[breedOf(animal), t(`gender.${animal.gender}`)].filter(Boolean).join(' · ')}
 								</span>
-								{animal.birthDate && (
-									<span className="block text-[0.94rem] text-muted">{ageOf(animal.birthDate)}</span>
-								)}
+								<span className="block text-[0.94rem] text-muted">
+									{[
+										animal.birthDate && ageOf(animal.birthDate),
+										howItIs(animal).look && howItIs(animal).words,
+									]
+										.filter(Boolean)
+										.join(' · ')}
+								</span>
 							</span>
 						</CheckBox>
 					</li>

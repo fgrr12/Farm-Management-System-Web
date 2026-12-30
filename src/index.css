@@ -172,8 +172,19 @@
 		box-shadow: inset 0 0 0 calc(var(--s) * 0.026) #15171a;
 	}
 
-	.ear-tag[data-gone] {
+	.ear-tag[data-look="gone"] {
 		background: #c9cdd0;
+	}
+
+	/* Needs watching: in treatment, or its milk cannot be sold. */
+	.ear-tag[data-look="care"] {
+		background: #2a6bb8;
+		color: #ffffff;
+	}
+
+	.ear-tag[data-look="bad"] {
+		background: #c8201a;
+		color: #ffffff;
 	}
 
 	.big-number {

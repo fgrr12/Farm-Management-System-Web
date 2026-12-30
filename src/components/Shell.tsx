@@ -1,8 +1,8 @@
 import { onlineManager, useMutationState } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { lazy, Suspense, useEffect, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
 
 import { AppRoutes } from '@/config/routes'
 
@@ -197,9 +197,14 @@ const Navigation = () => {
 	)
 }
 
+/** How far down each screen of the history was. */
+const leftAt = new Map<string, number>()
+window.history.scrollRestoration = 'manual'
+
 export const Shell = () => {
 	const { t } = useTranslation()
-	const { pathname } = useLocation()
+	const { pathname, key } = useLocation()
+	const cameBack = useNavigationType()
 	const farmUuid = useSession((state) => state.farmUuid)
 	const voiceOpen = useUi((state) => state.voiceOpen)
 
@@ -207,10 +212,19 @@ export const Shell = () => {
 		if (farmUuid) return watchNotices(farmUuid)
 	}, [farmUuid])
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: a new screen starts at the top
-	useEffect(() => {
-		window.scrollTo(0, 0)
+	// biome-ignore lint/correctness/useExhaustiveDependencies: only when the screen changes
+	useLayoutEffect(() => {
+		// A new screen starts at the top; going back finds it where it was left.
+		window.scrollTo(0, cameBack === 'POP' ? (leftAt.get(key) ?? 0) : 0)
 	}, [pathname])
+
+	// Before painting too, or the jump to the top would be written down for the screen just left.
+	useLayoutEffect(() => {
+		const remember = () => leftAt.set(key, window.scrollY)
+		remember()
+		window.addEventListener('scroll', remember, { passive: true })
+		return () => window.removeEventListener('scroll', remember)
+	}, [key])
 
 	return (
 		<div className="min-h-dvh lg:pl-64">

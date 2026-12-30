@@ -11,12 +11,14 @@ import { keepAnimal, useAnimal, useSave } from '@/api/hooks'
 import { EarTag } from '@/components/EarTag'
 import { TextField } from '@/components/fields'
 import { LoadedPage, Page, SaveButton } from '@/components/Page'
+import { useHowItIs } from '@/components/StatusText'
 import { Choice } from '@/components/ui'
 
 import { friendlyDate, isOnFarm, today, waitsUntil } from '@/lib/format'
 import type { AnimalDetails } from '@/types'
 
 const Form = ({ animal }: { animal: AnimalDetails }) => {
+	const howItIs = useHowItIs()
 	const { t } = useTranslation()
 	const navigate = useNavigate()
 	const { save, saving } = useSave()
@@ -95,7 +97,7 @@ const Form = ({ animal }: { animal: AnimalDetails }) => {
 			}
 		>
 			<div className="space-y-6">
-				<EarTag number={animal.animalId} size={84} gone={!present} />
+				<EarTag number={animal.animalId} size={84} look={howItIs(animal).look} />
 				<Choice
 					label={t('leave.why')}
 					name="why"

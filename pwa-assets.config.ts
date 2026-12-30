@@ -1,27 +1,16 @@
-import { defineConfig, minimal2023Preset } from '@vite-pwa/assets-generator/config'
+import { defineConfig } from '@vite-pwa/assets-generator/config'
 
+/** What a phone may cut around the tag, in the black of the bars. */
+const onBlack = { background: '#15171a', fit: 'contain' } as const
+
+// Everything comes from public/icon.svg, except badge.png: Android paints that one in a single colour.
 export default defineConfig({
-	headLinkOptions: {
-		preset: '2023',
-	},
 	preset: {
-		...minimal2023Preset,
-		maskable: {
-			sizes: [512],
-			padding: 0,
-			resizeOptions: {
-				background: 'transparent',
-				fit: 'cover',
-			},
-		},
-		apple: {
-			sizes: [180],
-			padding: 0,
-			resizeOptions: {
-				background: 'transparent',
-				fit: 'cover',
-			},
-		},
+		transparent: { sizes: [192, 512], favicons: [[48, 'favicon.ico']], padding: 0 },
+		maskable: { sizes: [512], padding: 0.36, resizeOptions: onBlack },
+		apple: { sizes: [180], padding: 0.26, resizeOptions: onBlack },
+		assetName: (type, { width }) =>
+			`icon-${type === 'transparent' ? '' : `${type}-`}${typeof width === 'number' ? width : ''}.png`,
 	},
-	images: ['public/logo.png'],
+	images: ['public/icon.svg'],
 })

@@ -1,5 +1,6 @@
 import clsx from 'clsx'
-import { type ReactNode, useState } from 'react'
+import dayjs from 'dayjs'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { generatePath, useParams } from 'react-router-dom'
 
@@ -7,16 +8,19 @@ import { AppRoutes } from '@/config/routes'
 
 import { ask, showToast } from '@/store/useUi'
 
-import { useAnimal, useAnimals, useFarm, useMilkRecords, useSave } from '@/api/hooks'
+import { useAnimal, useAnimals, useFarm, useSave } from '@/api/hooks'
 
+import { CalfRow } from '@/components/CalfRow'
 import { EarTag } from '@/components/EarTag'
 import { EVENT_ICONS } from '@/components/EventRow'
+import { MoreFields } from '@/components/fields'
+import { HealthRow } from '@/components/HealthRow'
 import { averageOf, Board, everyDay, MilkChart, type MilkDay } from '@/components/MilkChart'
 import { LoadedPage, Page } from '@/components/Page'
-import { useStatusText } from '@/components/StatusText'
+import { useHowItIs } from '@/components/StatusText'
 import { Button, ButtonLink, Icon, Row, Section } from '@/components/ui'
 
-import { relativesOf } from '@/lib/family'
+import { calvesOf, relativesOf } from '@/lib/family'
 import {
 	addDays,
 	ageOf,
@@ -28,12 +32,16 @@ import {
 	waitsUntil,
 	weightUnit,
 } from '@/lib/format'
-import { HEALTH_ICONS, isUnwell } from '@/lib/health'
+import { birthsOf, groupBy, sicknessesOf } from '@/lib/history'
 import { photoUrl } from '@/lib/photo'
 import { useDesktop } from '@/lib/useDesktop'
-import type { AnimalDetails, HealthRecord } from '@/types'
+import type { AnimalDetails } from '@/types'
+import type { HealthFilter } from './HealthHistory.page'
 
-const FIRST = 5
+/** Notes and calves the page itself shows, so that it is as long for an old cow as for a new one. */
+const FIRST = 3
+/** Before this age it is no news that a heifer has not calved. */
+const GROWN_MONTHS = 24
 
 export const Facts = ({ facts }: { facts: [string, ReactNode][] }) => (
 	<dl className="grid grid-cols-2 gap-x-6 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-2">
@@ -48,70 +56,40 @@ export const Facts = ({ facts }: { facts: [string, ReactNode][] }) => (
 	</dl>
 )
 
-/** Shows the first few and leaves the rest one tap away. */
-const Few = ({
-	children,
-	more,
-	onAll,
-}: {
-	children: ReactNode[]
-	more: string
-	onAll?: () => void
-}) => {
-	const [all, setAll] = useState(false)
-	return (
-		<>
-			<div className="rows">{all ? children : children.slice(0, FIRST)}</div>
-			{children.length > FIRST && !all && (
-				<Button
-					look="plain"
-					className="mt-1 -ml-2"
-					onClick={() => {
-						setAll(true)
-						onAll?.()
-					}}
-				>
-					{more}
-				</Button>
-			)}
-		</>
-	)
-}
-
-/** Her page brings the latest milkings; the older ones only come when someone asks for them. */
-const Milkings = ({ animal }: { animal: AnimalDetails }) => {
+/** What she gave last and what she usually gives; the rest is one tap away. */
+const Milk = ({ animal }: { animal: AnimalDetails }) => {
 	const { t } = useTranslation()
-	const unit = useFarm().data?.farm.liquidUnit
-	const [all, setAll] = useState(false)
-	const older = useMilkRecords(animal.uuid, all)
-	const records = older.data ?? animal.productionRecords
+	const unit = useFarm().data?.farm.liquidUnit ?? 'L'
+	const days = groupBy(animal.productionRecords, ({ date }) => date.slice(0, 10)).map(
+		([date, milkings]) => ({
+			date,
+			total: milkings.reduce((sum, { quantity }) => sum + quantity, 0),
+		})
+	)
+	const [last] = days
+	if (!last) return <p className="py-3 text-muted">{t('animal.noMilk')}</p>
 
-	if (records.length === 0) return <p className="py-3 text-muted">{t('animal.noMilk')}</p>
+	const usual = averageOf(days.filter(({ date }) => date > addDays(last.date, -14)))
 	return (
 		<>
-			<Few more={t('animal.seeAllMilk')} onAll={() => setAll(true)}>
-				{records.map((record) => (
-					<Row
-						key={record.uuid}
-						to={generatePath(AppRoutes.EDIT_MILK_RECORD, {
-							animalUuid: animal.uuid,
-							recordUuid: record.uuid,
-						})}
-						title={capitalize(friendlyDate(record.date))}
-						detail={record.session && t(`session.${record.session}`)}
-						trail={
-							<span className="big-number text-3xl">
-								{formatNumber(record.quantity)} {unit}
-							</span>
-						}
-					/>
-				))}
-			</Few>
-			{older.isLoading && (
-				<p role="status" className="waiting py-3 text-muted">
-					{t('actions.loading')}
-				</p>
-			)}
+			<div className="border-b border-line">
+				<Row
+					title={capitalize(friendlyDate(last.date))}
+					detail={usual && t('history.perDay', { amount: `${formatNumber(usual)} ${unit}` })}
+					trail={
+						<span className="big-number text-3xl whitespace-nowrap">
+							{formatNumber(last.total)} {unit}
+						</span>
+					}
+				/>
+			</div>
+			<ButtonLink
+				to={generatePath(AppRoutes.MILK_HISTORY, { animalUuid: animal.uuid })}
+				look="plain"
+				className="-ml-2"
+			>
+				{t('history.allMilk')}
+			</ButtonLink>
 		</>
 	)
 }
@@ -138,6 +116,73 @@ const MilkBoard = ({ animal }: { animal: AnimalDetails }) => {
 	)
 }
 
+/** What someone would otherwise count by hand: births, calves and how often it has been sick. */
+const Summary = ({ animal }: { animal: AnimalDetails }) => {
+	const { t } = useTranslation()
+	const herd = useAnimals().data ?? []
+	const { healthRecords, gender, birthDate } = animal
+	const births = birthsOf(animal, healthRecords, herd)
+	const calves = herd.filter(({ fatherUuid }) => fatherUuid === animal.uuid).length
+	const sicknesses = sicknessesOf(healthRecords)
+	const medicines = healthRecords.filter(({ type }) => type === 'Medication')
+
+	const ago = (date: string) =>
+		date.slice(0, 10) >= today() ? t('dates.today') : t('history.ago', { age: ageOf(date) })
+	const isGrown = !birthDate || dayjs().diff(birthDate, 'month') >= GROWN_MONTHS
+
+	const healthOnly = (show: HealthFilter) =>
+		`${generatePath(AppRoutes.HEALTH_HISTORY, { animalUuid: animal.uuid })}?show=${show}`
+
+	const lines: { fact: string; to?: string; more?: (string | false | undefined)[] }[] = []
+	if (gender === 'Male') {
+		if (calves > 0) {
+			lines.push({
+				fact: t('history.calves', { count: calves }),
+				to: generatePath(AppRoutes.CALVES, { animalUuid: animal.uuid }),
+			})
+		}
+	} else if (births.count > 0) {
+		lines.push({
+			fact: t('history.births', { count: births.count }),
+			to: healthOnly('births'),
+			more: [
+				births.last && t('history.lastBirth', { when: ago(births.last) }),
+				!!births.apart && t('history.apart', { months: t('age.months', { count: births.apart }) }),
+			],
+		})
+	} else if (isGrown) lines.push({ fact: t('history.noBirths') })
+	if (sicknesses.last) {
+		lines.push({
+			fact: t('history.sick', { count: sicknesses.count }),
+			to: healthOnly('sick'),
+			more: [t('history.lastTime', { when: ago(sicknesses.last) })],
+		})
+	}
+	if (medicines[0]) {
+		lines.push({
+			fact: t('history.medicine', { count: medicines.length }),
+			to: healthOnly('medicines'),
+			more: [t('history.lastTime', { when: ago(medicines[0].date) })],
+		})
+	}
+	if (lines.length === 0) return null
+
+	return (
+		<Section title={t('history.title')}>
+			<div className="rows">
+				{lines.map(({ fact, to, more = [] }) => (
+					<Row
+						key={fact}
+						to={to}
+						title={fact}
+						detail={capitalize(more.filter(Boolean).join(' · '))}
+					/>
+				))}
+			</div>
+		</Section>
+	)
+}
+
 const share = async (animal: AnimalDetails, copied: string) => {
 	const url = `${location.origin}${generatePath(AppRoutes.ANIMAL, { animalUuid: animal.uuid })}`
 	if (navigator.share) {
@@ -151,11 +196,15 @@ const share = async (animal: AnimalDetails, copied: string) => {
 
 const Details = ({ animal }: { animal: AnimalDetails }) => {
 	const { t } = useTranslation()
-	const statusText = useStatusText()
+	const howItIs = useHowItIs()
+	const { look: listed, words } = howItIs(animal)
 	const desktop = useDesktop()
 	const data = useFarm().data
 	const animalUuid = animal.uuid
-	const relatives = relativesOf(animal, useAnimals().data ?? [])
+	const herd = useAnimals().data ?? []
+	const relatives = relativesOf(animal, herd)
+	const parents = relatives.filter(({ relation }) => relation === 'Mother' || relation === 'Father')
+	const calves = calvesOf(animalUuid, herd)
 	const present = isOnFarm(animal)
 	const breed = data?.breeds.find(({ uuid }) => uuid === animal.breedUuid)?.name
 	const species = data?.species.find(({ uuid }) => uuid === animal.speciesUuid)?.name
@@ -163,6 +212,8 @@ const Details = ({ animal }: { animal: AnimalDetails }) => {
 
 	const noSaleUntil = waitsUntil(animal.healthRecords, 'withdrawalEndDate')
 	const noMeatUntil = waitsUntil(animal.healthRecords, 'meatWithdrawalEndDate')
+	// Her own notes know it even if the first screen has not been read today.
+	const look = listed ?? (noSaleUntil ? 'care' : undefined)
 	const goneOn = animal.deathDate || animal.soldDate || animal.lostDate
 
 	const { save, saving } = useSave()
@@ -187,9 +238,6 @@ const Details = ({ animal }: { animal: AnimalDetails }) => {
 		)
 	}
 
-	const recordTitle = (record: HealthRecord) =>
-		record.reason || record.medication || t(`healthType.${record.type}`)
-
 	return (
 		<Page
 			title={t('animal.title', { number: animal.animalId })}
@@ -199,15 +247,15 @@ const Details = ({ animal }: { animal: AnimalDetails }) => {
 		>
 			<div className="lg:pt-3 xl:flex xl:items-center xl:gap-10">
 				<div className="flex items-center gap-5 xl:flex-1">
-					<EarTag number={animal.animalId} size={112} gone={!present} />
+					<EarTag number={animal.animalId} size={112} look={look} />
 					<div className="min-w-0">
 						<p
 							className={clsx(
 								'text-2xl leading-tight font-extrabold',
-								present && isUnwell(animal.healthStatus) && 'text-bad'
+								look === 'bad' && 'text-bad'
 							)}
 						>
-							{statusText(animal)}
+							{words}
 						</p>
 						{goneOn && <p className="text-muted">{capitalize(friendlyDate(goneOn))}</p>}
 						{present && noSaleUntil && (
@@ -271,30 +319,32 @@ const Details = ({ animal }: { animal: AnimalDetails }) => {
 						</Section>
 					)}
 
+					<Summary animal={animal} />
+
 					<Section title={t('animal.health')}>
 						{animal.healthRecords.length === 0 ? (
 							<p className="py-3 text-muted">{t('animal.noHealth')}</p>
 						) : (
-							<Few more={t('animal.seeAll', { count: animal.healthRecords.length })}>
-								{animal.healthRecords.map((record) => (
-									<Row
-										key={record.uuid}
-										to={generatePath(AppRoutes.EDIT_HEALTH_RECORD, {
-											animalUuid,
-											recordUuid: record.uuid,
-										})}
-										lead={<Icon icon={HEALTH_ICONS[record.type]} className="mx-1 size-8" />}
-										title={recordTitle(record)}
-										detail={`${t(`healthType.${record.type}`)} · ${friendlyDate(record.date)}`}
-									/>
+							<div className="rows">
+								{animal.healthRecords.slice(0, FIRST).map((record) => (
+									<HealthRow key={record.uuid} record={record} gender={animal.gender} />
 								))}
-							</Few>
+							</div>
+						)}
+						{animal.healthRecords.length > FIRST && (
+							<ButtonLink
+								to={generatePath(AppRoutes.HEALTH_HISTORY, { animalUuid })}
+								look="plain"
+								className="-ml-2"
+							>
+								{t('history.allHealth', { count: animal.healthRecords.length })}
+							</ButtonLink>
 						)}
 					</Section>
 
 					{animal.gender === 'Female' && (
 						<Section title={t('animal.milk')}>
-							<Milkings animal={animal} />
+							<Milk animal={animal} />
 						</Section>
 					)}
 				</div>
@@ -318,7 +368,17 @@ const Details = ({ animal }: { animal: AnimalDetails }) => {
 									t('animal.fields.weight'),
 									animal.weight > 0 && `${formatNumber(animal.weight)} ${weightUnit(data?.farm)}`,
 								],
-								[t('animal.fields.birthDate'), animal.birthDate && friendlyDate(animal.birthDate)],
+								[
+									t('animal.fields.birthDate'),
+									animal.birthDate && (
+										<>
+											{friendlyDate(animal.birthDate)}{' '}
+											<span className="font-normal whitespace-nowrap text-muted">
+												({ageOf(animal.birthDate, goneOn)})
+											</span>
+										</>
+									),
+								],
 								[
 									t('animal.fields.purchaseDate'),
 									animal.purchaseDate && friendlyDate(animal.purchaseDate),
@@ -331,53 +391,74 @@ const Details = ({ animal }: { animal: AnimalDetails }) => {
 					<Section title={t('animal.family')}>
 						{relatives.length > 0 && (
 							<div className="rows">
-								{relatives.map(({ relation, name, animal: relative }) => (
+								{parents.map(({ relation, name, animal: parent }) => (
 									<Row
-										key={relative?.uuid ?? relation}
-										to={relative && generatePath(AppRoutes.ANIMAL, { animalUuid: relative.uuid })}
-										lead={<EarTag number={name} />}
+										key={relation}
+										to={parent && generatePath(AppRoutes.ANIMAL, { animalUuid: parent.uuid })}
+										lead={<EarTag number={name} look={parent && howItIs(parent).look} />}
 										title={t(`relation.${relation}`)}
 										detail={
-											relative
-												? data?.breeds.find(({ uuid }) => uuid === relative.breedUuid)?.name
+											parent
+												? data?.breeds.find(({ uuid }) => uuid === parent.breedUuid)?.name
 												: `${name} · ${t('family.outside')}`
 										}
 									/>
 								))}
+								{calves.slice(0, FIRST).map((calf) => (
+									<CalfRow key={calf.uuid} calf={calf} />
+								))}
 							</div>
 						)}
-						<ButtonLink
-							to={generatePath(AppRoutes.FAMILY, { animalUuid })}
-							look="plain"
-							className="-ml-2"
-						>
-							{relatives.length > 0 ? t('family.change') : t('family.add')}
-						</ButtonLink>
-					</Section>
-
-					<Section title={t('animal.other')}>
-						<div className="flex flex-col gap-3">
-							<Button
-								look="outline"
-								icon="icon-[ph--share-network-bold]"
-								onClick={() => share(animal, t('animal.linkCopied'))}
-							>
-								{t('animal.share')}
-							</Button>
-							{present && animal.officialId && (
-								<Button look="outline" icon="icon-[ph--tag-bold]" busy={saving} onClick={reportTag}>
-									{t('animal.tagDamaged')}
-								</Button>
+						<div className="flex flex-col items-start">
+							{calves.length > FIRST && (
+								<ButtonLink
+									to={generatePath(AppRoutes.CALVES, { animalUuid })}
+									look="plain"
+									className="-ml-2"
+								>
+									{t('history.allCalves', { count: calves.length })}
+								</ButtonLink>
 							)}
 							<ButtonLink
-								to={generatePath(AppRoutes.LEAVE_FARM, { animalUuid })}
-								look="outline"
-								icon="icon-[ph--door-open-bold]"
+								to={generatePath(AppRoutes.FAMILY, { animalUuid })}
+								look="plain"
+								className="-ml-2"
 							>
-								{present ? t('leave.title') : t('leave.back')}
+								{relatives.length > 0 ? t('family.change') : t('family.add')}
 							</ButtonLink>
 						</div>
 					</Section>
+
+					<div className="mt-9">
+						<MoreFields title={t('animal.other')}>
+							<div className="flex flex-col gap-3">
+								<Button
+									look="outline"
+									icon="icon-[ph--share-network-bold]"
+									onClick={() => share(animal, t('animal.linkCopied'))}
+								>
+									{t('animal.share')}
+								</Button>
+								{present && animal.officialId && (
+									<Button
+										look="outline"
+										icon="icon-[ph--tag-bold]"
+										busy={saving}
+										onClick={reportTag}
+									>
+										{t('animal.tagDamaged')}
+									</Button>
+								)}
+								<ButtonLink
+									to={generatePath(AppRoutes.LEAVE_FARM, { animalUuid })}
+									look="outline"
+									icon="icon-[ph--door-open-bold]"
+								>
+									{present ? t('leave.title') : t('leave.back')}
+								</ButtonLink>
+							</div>
+						</MoreFields>
+					</div>
 				</div>
 			</div>
 		</Page>

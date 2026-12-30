@@ -31,6 +31,7 @@
 		"deleted": "Borrado"
 	},
 	"errors": {
+		"births": "Ponga un número sin decimales, de 0 a 30",
 		"required": "Falta llenar esto",
 		"tooLong": "Es muy largo, acórtelo un poco",
 		"email": "Ese correo no está bien escrito",
@@ -287,7 +288,6 @@
 		"noHealth": "No hay nada anotado.",
 		"milk": "Leche",
 		"noMilk": "No hay ordeños anotados.",
-		"seeAll": "Ver todo ({{count}})",
 		"photoOf": "Foto de {{number}}",
 		"data": "Datos",
 		"family": "Familia",
@@ -315,9 +315,9 @@
 			"origin": "De dónde vino",
 			"weight": "Peso",
 			"photo": "Foto",
-			"officialId": "Arete oficial (SENASA)"
+			"officialId": "Arete oficial (SENASA)",
+			"earlierBirths": "Partos que no están anotados"
 		},
-		"seeAllMilk": "Ver todos los ordeños",
 		"expects": {
 			"birth": "Parto",
 			"drying": "Secarla",
@@ -326,6 +326,7 @@
 		"wasExpected": "Se esperaba {{date}}",
 		"bornHere": "Nació en la finca",
 		"calfOf": "Cría de la {{number}}",
+		"earlierBirthsHint": "Los que tuvo antes de usar la app",
 		"officialIdHint": "Los 15 números del arete amarillo, o solo los últimos 9",
 		"noMeatUntil": "No mandar al matadero. Último día: {{date}}",
 		"tagDamaged": "Perdió o dañó el arete oficial",
@@ -334,6 +335,45 @@
 		"tagAccept": "Anotar la tarea",
 		"tagTask": "Avisar a SENASA que el animal {{number}} perdió o dañó el arete",
 		"tagTaskMore": "Solo alguien autorizado por SENASA lo puede cambiar. Número oficial: {{officialId}}"
+	},
+	"history": {
+		"title": "En resumen",
+		"ago": "hace {{age}}",
+		"births_one": "1 parto",
+		"births_other": "{{count}} partos",
+		"noBirths": "Ningún parto anotado",
+		"lastBirth": "el último {{when}}",
+		"apart": "{{months}} entre partos",
+		"calves_one": "1 cría",
+		"calves_other": "{{count}} crías",
+		"sick_one": "Se ha enfermado 1 vez",
+		"sick_other": "Se ha enfermado {{count}} veces",
+		"medicine_one": "Recibió medicina 1 vez",
+		"medicine_other": "Recibió medicina {{count}} veces",
+		"lastTime": "la última {{when}}",
+		"health": "Salud de {{number}}",
+		"milk": "Leche de {{number}}",
+		"calvesOf": "Crías de {{number}}",
+		"calvesTitle": "Crías",
+		"show": "Qué ver",
+		"noDate": "Sin fecha",
+		"calf_one": "Cría: {{numbers}}",
+		"calf_other": "Crías: {{numbers}}",
+		"earlier_one": "Y 1 parto más que no está anotado.",
+		"earlier_other": "Y {{count}} partos más que no están anotados.",
+		"latestMilk": "Sin señal solo se ven los ordeños más nuevos.",
+		"allHealth": "Ver toda la salud ({{count}})",
+		"allMilk": "Ver los ordeños",
+		"allCalves": "Ver las {{count}} crías",
+		"filter": {
+			"all": "Todo",
+			"births": "Partos",
+			"medicines": "Medicinas",
+			"vaccines": "Vacunas",
+			"dewormings": "Desparasitar",
+			"sick": "Enfermedades"
+		},
+		"perDay": "{{amount}} por día"
 	},
 	"leave": {
 		"title": "Ya no está en la finca",

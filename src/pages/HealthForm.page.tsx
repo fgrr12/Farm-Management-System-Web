@@ -12,8 +12,8 @@ import { useAnimal, useFarm, useSave } from '@/api/hooks'
 
 import { EarTag } from '@/components/EarTag'
 import { AreaField, MoreFields, NumberField, SelectField, TextField } from '@/components/fields'
-import { LoadedPage, Page, SaveButton } from '@/components/Page'
-import { useStatusText } from '@/components/StatusText'
+import { LoadedPage, Page, SaveButton, useGoBack } from '@/components/Page'
+import { useHowItIs, useStatusText } from '@/components/StatusText'
 import { Button, Choice } from '@/components/ui'
 
 import { friendlyDate, today, toInput, weightUnit } from '@/lib/format'
@@ -68,7 +68,9 @@ const schema = z
 const Form = ({ animal, record }: { animal: AnimalDetails; record?: HealthRecord }) => {
 	const { t } = useTranslation()
 	const navigate = useNavigate()
+	const goBack = useGoBack(generatePath(AppRoutes.ANIMAL, { animalUuid: animal.uuid }))
 	const statusText = useStatusText()
+	const { look, words } = useHowItIs()(animal)
 	const [params] = useSearchParams()
 	const farm = useFarm().data?.farm
 	const { save, saving } = useSave()
@@ -145,7 +147,8 @@ const Form = ({ animal, record }: { animal: AnimalDetails; record?: HealthRecord
 				return
 			}
 		}
-		navigate(back, { replace: true })
+		if (record) goBack()
+		else navigate(back, { replace: true })
 	})
 
 	const remove = async () => {
@@ -163,7 +166,7 @@ const Form = ({ animal, record }: { animal: AnimalDetails; record?: HealthRecord
 			},
 			t('form.deleted')
 		)
-		if (ok) navigate(back, { replace: true })
+		if (ok) goBack()
 	}
 
 	const reasonField = (
@@ -204,9 +207,9 @@ const Form = ({ animal, record }: { animal: AnimalDetails; record?: HealthRecord
 		>
 			<div className="space-y-6">
 				<div className="flex items-center gap-4">
-					<EarTag number={animal.animalId} size={84} />
+					<EarTag number={animal.animalId} size={84} look={look} />
 					{!(sick && animal.healthStatus === 'healthy') && (
-						<p className="text-lg font-bold">{statusText(animal)}</p>
+						<p className="text-lg font-bold">{words}</p>
 					)}
 				</div>
 

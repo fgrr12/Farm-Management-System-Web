@@ -9,6 +9,12 @@ export interface Relative {
 	name: string
 }
 
+/** Whoever has it as a parent, the youngest first and the ones without a birth date last. */
+export const calvesOf = (uuid: string, herd: Animal[]): Animal[] =>
+	herd
+		.filter(({ motherUuid, fatherUuid }) => motherUuid === uuid || fatherUuid === uuid)
+		.sort((a, b) => (b.birthDate ?? '').localeCompare(a.birthDate ?? '') || byNumber(a, b))
+
 /** Parents are written on the animal; its calves are whoever has it as a parent. */
 export const relativesOf = (animal: Animal, herd: Animal[]): Relative[] => {
 	const parent = (relation: 'Mother' | 'Father', uuid?: string | null, name?: string | null) => {
@@ -19,13 +25,10 @@ export const relativesOf = (animal: Animal, herd: Animal[]): Relative[] => {
 	return [
 		...parent('Mother', animal.motherUuid, animal.motherName),
 		...parent('Father', animal.fatherUuid, animal.fatherName),
-		...herd
-			.filter(({ motherUuid, fatherUuid }) => [motherUuid, fatherUuid].includes(animal.uuid))
-			.sort(byNumber)
-			.map((calf) => ({
-				relation: calf.gender === 'Male' ? ('Son' as const) : ('Daughter' as const),
-				animal: calf,
-				name: calf.animalId,
-			})),
+		...calvesOf(animal.uuid, herd).map((calf) => ({
+			relation: calf.gender === 'Male' ? ('Son' as const) : ('Daughter' as const),
+			animal: calf,
+			name: calf.animalId,
+		})),
 	]
 }

@@ -12,12 +12,14 @@ import { EarTag } from '@/components/EarTag'
 import { doseOf, useEventAnimal } from '@/components/EventRow'
 import { AreaField, TextField } from '@/components/fields'
 import { LoadedPage, Page, SaveButton } from '@/components/Page'
+import { useHowItIs } from '@/components/StatusText'
 import { Button, ButtonLink, CheckBox } from '@/components/ui'
 
 import { capitalize, eventTitle, friendlyDate, today } from '@/lib/format'
 import type { CalendarEvent } from '@/types'
 
 const Form = ({ event }: { event?: CalendarEvent }) => {
+	const howItIs = useHowItIs()
 	const { t } = useTranslation()
 	const navigate = useNavigate()
 	const [params] = useSearchParams()
@@ -123,7 +125,7 @@ const Form = ({ event }: { event?: CalendarEvent }) => {
 		return (
 			<Page title={title} back={back}>
 				<div className="mb-3 flex items-center gap-4">
-					{animal && <EarTag number={animal.animalId} size={84} />}
+					{animal && <EarTag number={animal.animalId} size={84} look={howItIs(animal).look} />}
 					<div className="text-xl font-bold">
 						{doseOf(event) && <p>{doseOf(event)}</p>}
 						<p>{[capitalize(friendlyDate(event.date)), event.time].filter(Boolean).join(' · ')}</p>

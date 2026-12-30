@@ -128,6 +128,9 @@ Radius: lg 8px, control 12px, 2xl 16px
 North Star: "The Ear Tag"
 Rules:
 - The Yellow Needs Black Rule. Yellow is a surface under black, or text on black.
+- The Tag Says How It Is Rule. A tag is yellow when the animal is well, blue (#2a6bb8, white number) in treatment or while its milk cannot be sold, red (#c8201a, white number) when sick, grey when gone. The same in every screen and in both themes; `useHowItIs` gives the colour and its words.
+- The Page Does Not Grow Rule. A page about one thing is as long after ten years as on the first day: the latest three of each list and a link to a screen of its own, by year or by month. Lists never open in place, and never load more on scroll.
+- The App Is A Tag Rule. The app's icon is the yellow tag with the cow's head, on black where the phone cuts it. All sizes come from `public/icon.svg` with `bun run pwa:generate`; `badge.png` is the same drawing in white.
 - The Red Means Wrong Rule. `bad` marks something that needs care, always with words that say what.
 - The Torch Rule. In dark, the header is never yellow: it would dazzle someone milking at 4 am.
 - The Same In Both Themes Rule. Toasts and the unread badge keep white text on #b3140f or #146c36 in both themes.

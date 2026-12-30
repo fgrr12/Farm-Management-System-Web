@@ -12,6 +12,7 @@ import { AnimalPicker } from '@/components/AnimalPicker'
 import { EarTag } from '@/components/EarTag'
 import { TextField } from '@/components/fields'
 import { LoadedPage, Page } from '@/components/Page'
+import { useHowItIs } from '@/components/StatusText'
 import { Button, Choice, Icon, Row, Section } from '@/components/ui'
 
 import { type Relative, relativesOf } from '@/lib/family'
@@ -28,6 +29,7 @@ const parentFields = (relation: 'Mother' | 'Father', uuid: string | null, name =
 const Content = ({ animal }: { animal: AnimalDetails }) => {
 	const { t } = useTranslation()
 	const herd = useAnimals().data ?? []
+	const howItIs = useHowItIs()
 	const breeds = useFarm().data?.breeds
 	const { save, saving } = useSave()
 	const [kind, setKind] = useState<Kind | null>(null)
@@ -89,7 +91,12 @@ const Content = ({ animal }: { animal: AnimalDetails }) => {
 				{relatives.map((relative) => (
 					<Row
 						key={relative.animal?.uuid ?? relative.relation}
-						lead={<EarTag number={relative.name} />}
+						lead={
+							<EarTag
+								number={relative.name}
+								look={relative.animal && howItIs(relative.animal).look}
+							/>
+						}
 						title={t(`relation.${relative.relation}`)}
 						detail={
 							relative.animal

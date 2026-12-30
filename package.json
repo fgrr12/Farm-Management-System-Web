@@ -17,7 +17,7 @@
 		"migrate": "biome migrate --write",
 		"lint:check": "biome check .",
 		"format:check": "biome format .",
-		"pwa:generate": "pwa-assets-generator --preset minimal-2023 --override"
+		"pwa:generate": "pwa-assets-generator --override"
 	},
 	"dependencies": {
 		"@fontsource-variable/sofia-sans": "^6.0.0",

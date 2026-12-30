@@ -26,6 +26,14 @@ export const REPORTED_STATUSES = ['healthy', 'treatment', 'sick', 'critical'] as
 export const isUnwell = (status: HealthStatus): boolean =>
 	status === 'sick' || status === 'critical'
 
+/** The colour of an ear tag; none is the yellow of an animal that is well. */
+export type TagLook = 'bad' | 'care' | 'gone'
+
+export const lookOf = (status: HealthStatus, noMilkSale: boolean): TagLook | undefined => {
+	if (isUnwell(status)) return 'bad'
+	return noMilkSale || status === 'treatment' || status === 'withdrawal' ? 'care' : undefined
+}
+
 /** What the form offers for "how is it now?" until the person says otherwise. */
 export const suggestedStatus = (
 	type: HealthRecordType,

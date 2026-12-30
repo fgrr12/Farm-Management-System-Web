@@ -15,9 +15,11 @@ import { AnimalPicker } from '@/components/AnimalPicker'
 import { EarTag } from '@/components/EarTag'
 import { MilkingDrafts } from '@/components/MilkingDrafts'
 import { Page, SaveButton } from '@/components/Page'
+import { useHowItIs } from '@/components/StatusText'
 import { Button, Choice, Empty, Icon, Loaded } from '@/components/ui'
 
 import { byNumber, formatNumber, friendlyDate, parseDecimal, today } from '@/lib/format'
+import type { TagLook } from '@/lib/health'
 import { type Draft, draftKey, looksWrong, readDraft, summarize, writeDraft } from '@/lib/milking'
 import type { MilkingRow, Session } from '@/types'
 
@@ -34,6 +36,7 @@ const Cow = ({
 	text,
 	unit,
 	noSaleUntil,
+	look,
 	onChange,
 }: {
 	number: string
@@ -41,6 +44,7 @@ const Cow = ({
 	text: string
 	unit: string
 	noSaleUntil?: string
+	look?: TagLook
 	onChange: (text: string) => void
 }) => {
 	const { t } = useTranslation()
@@ -50,7 +54,7 @@ const Cow = ({
 
 	return (
 		<li className="flex items-center gap-3.5 py-1.5">
-			<EarTag number={number} />
+			<EarTag number={number} look={look} />
 			<div className="min-w-0 flex-1 text-[0.94rem] leading-tight">
 				{row.previous !== null && (
 					<p className="text-muted">
@@ -103,6 +107,7 @@ const Sheet = ({
 }) => {
 	const { t } = useTranslation()
 	const animals = useAnimals().data ?? []
+	const howItIs = useHowItIs()
 	const attention = useToday(today()).data?.attention
 	const unit = useFarm().data?.farm.liquidUnit ?? 'L'
 	const [adding, setAdding] = useState(false)
@@ -112,10 +117,10 @@ const Sheet = ({
 		.filter((uuid) => !known.has(uuid))
 		.map((animalUuid) => ({ animalUuid, quantity: null, previous: null }))
 	const all = [...rows, ...added]
-		.map((row) => ({
-			row,
-			animalId: animals.find(({ uuid }) => uuid === row.animalUuid)?.animalId ?? '',
-		}))
+		.map((row) => {
+			const animal = animals.find(({ uuid }) => uuid === row.animalUuid)
+			return { row, animalId: animal?.animalId ?? '', look: animal && howItIs(animal).look }
+		})
 		.filter(({ animalId }) => animalId)
 		.sort(byNumber)
 	const { textOf } = summarize(rows, draft)
@@ -148,10 +153,11 @@ const Sheet = ({
 				<Empty icon="icon-[ph--drop-bold]" title={t('milking.empty')} />
 			) : (
 				<ul className="rows mt-3" key={`${date}-${session}`}>
-					{all.map(({ row, animalId }) => (
+					{all.map(({ row, animalId, look }) => (
 						<Cow
 							key={row.animalUuid}
 							number={animalId}
+							look={look}
 							row={row}
 							text={textOf(row)}
 							unit={unit}

@@ -42,8 +42,8 @@ self.addEventListener('push', (event) => {
 	event.waitUntil(
 		self.registration.showNotification(notification.title ?? 'Cattle', {
 			body: notification.body,
-			icon: '/pwa-192x192.png',
-			badge: '/pwa-64x64.png',
+			icon: '/icon-192.png',
+			badge: '/badge.png',
 			tag: data.notificationUuid,
 			data,
 		})
